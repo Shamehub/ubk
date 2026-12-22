@@ -879,6 +879,33 @@
             <tbody id="participantsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
         </div>
+        <!-- Kontrol Paginasi Status Login Peserta -->
+        <div id="participantsPaginationBar" class="px-5 py-3 bg-[#fdfaf0] border-t border-[#e5cc85] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 text-[#053524] font-semibold">
+            <span>Tampilkan</span>
+            <select id="participantsPageSize" onchange="changeParticipantsPageSize(this.value)"
+              class="px-2.5 py-1.5 rounded-lg border border-[#d6b252] bg-white text-[#053524] font-bold outline-none focus:border-[#0a5639]">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="ALL">Semua</option>
+            </select>
+            <span id="participantsPageInfo" class="text-slate-600 font-medium">Menampilkan 0 dari 0 peserta</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnParticipantsPrev" type="button" onclick="changeParticipantsPage(-1)"
+              class="px-3 py-1.5 rounded-lg btn-cream-gold font-bold disabled:opacity-40">
+              ‹ Sebelumnya
+            </button>
+            <span id="participantsPageLabel" class="px-2.5 py-1 rounded-lg bg-white border border-[#e5cc85] text-[#053524] font-extrabold">
+              Hal. 1 / 1
+            </span>
+            <button id="btnParticipantsNext" type="button" onclick="changeParticipantsPage(1)"
+              class="px-3 py-1.5 rounded-lg btn-cream-gold font-bold disabled:opacity-40">
+              Berikutnya ›
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="bg-white rounded-2xl gold-border-soft shadow-sm overflow-hidden">
@@ -899,6 +926,33 @@
             </thead>
             <tbody id="resultsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
+        </div>
+        <!-- Kontrol Paginasi Rekap Hasil Ujian -->
+        <div id="resultsPaginationBar" class="px-5 py-3 bg-[#fdfaf0] border-t border-[#e5cc85] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 text-[#053524] font-semibold">
+            <span>Tampilkan</span>
+            <select id="resultsPageSize" onchange="changeResultsPageSize(this.value)"
+              class="px-2.5 py-1.5 rounded-lg border border-[#d6b252] bg-white text-[#053524] font-bold outline-none focus:border-[#0a5639]">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="ALL">Semua</option>
+            </select>
+            <span id="resultsPageInfo" class="text-slate-600 font-medium">Menampilkan 0 dari 0 hasil</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnResultsPrev" type="button" onclick="changeResultsPage(-1)"
+              class="px-3 py-1.5 rounded-lg btn-cream-gold font-bold disabled:opacity-40">
+              ‹ Sebelumnya
+            </button>
+            <span id="resultsPageLabel" class="px-2.5 py-1 rounded-lg bg-white border border-[#e5cc85] text-[#053524] font-extrabold">
+              Hal. 1 / 1
+            </span>
+            <button id="btnResultsNext" type="button" onclick="changeResultsPage(1)"
+              class="px-3 py-1.5 rounded-lg btn-cream-gold font-bold disabled:opacity-40">
+              Berikutnya ›
+            </button>
+          </div>
         </div>
       </div>
     </main>
@@ -1230,9 +1284,16 @@
     let toastTimer = null;
     let modalConfirmCallback = null;
     let isForceLoggingOut = false;
+    let proctorParticipantsCache = [];
+    let proctorTotalQuestionsCache = 0;
+    let participantsPage = 1;
+    let participantsPageSize = 20;
+    let proctorResultsCache = [];
+    let resultsPage = 1;
+    let resultsPageSize = 20;
 
     function escapeHtml(str) {
-      return String(str === undefined || str === null ? '' : str)
+      return String(str === null || str === undefined ? '' : str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1894,7 +1955,7 @@
 
       statusCheckInterval = setInterval(() => {
         if (state.examActive) checkSessionResetFromServer();
-      }, 4000);
+      }, 5000);
     }
 
     function updateTimerDisplay() {
@@ -2492,7 +2553,7 @@
         const proctorView = document.getElementById('proctorView');
         if (!proctorView || proctorView.classList.contains('hidden')) return;
         refreshProctorData(true);
-      }, 3000);
+      }, 4000);
     }
 
     function stopProctorLivePolling() {
@@ -2650,10 +2711,106 @@
       const viol = uniqueResults.reduce((s, r) => s + Number(r.pelanggaran || 0), 0);
       document.getElementById('statTotalViolations').textContent = viol;
 
+      proctorParticipantsCache = data.participants || [];
+      proctorTotalQuestionsCache = Number(data.totalQuestions || 0);
+      renderParticipantsTable();
+
+      proctorResultsCache = uniqueResults;
+      renderResultsTable();
+    }
+
+    function changeResultsPageSize(value) {
+      resultsPageSize = value === 'ALL' ? 'ALL' : Math.max(1, Number(value) || 20);
+      resultsPage = 1;
+      renderResultsTable();
+    }
+
+    function changeResultsPage(delta) {
+      resultsPage += delta;
+      renderResultsTable();
+    }
+
+    function renderResultsTable() {
+      const rBody = document.getElementById('resultsTableBody');
+      if (!rBody) return;
+      rBody.innerHTML = '';
+
+      const list = proctorResultsCache || [];
+      const totalItems = list.length;
+      const isAll = resultsPageSize === 'ALL';
+      const pageSize = isAll ? (totalItems || 1) : Number(resultsPageSize);
+      const totalPages = isAll ? 1 : Math.max(1, Math.ceil(totalItems / pageSize));
+
+      if (resultsPage > totalPages) resultsPage = totalPages;
+      if (resultsPage < 1) resultsPage = 1;
+
+      const startIdx = isAll ? 0 : (resultsPage - 1) * pageSize;
+      const endIdx = isAll ? totalItems : Math.min(startIdx + pageSize, totalItems);
+      const pageSlice = list.slice(startIdx, endIdx);
+
+      pageSlice.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-5 py-3 text-xs text-slate-500 font-mono">${escapeHtml(r.timestamp || '-')}</td>
+          <td class="px-5 py-3 font-mono font-semibold text-slate-700">${escapeHtml(r.noPeserta)}</td>
+          <td class="px-5 py-3 font-semibold text-slate-900">${escapeHtml(r.nama)}</td>
+          <td class="px-5 py-3 text-center text-xs font-bold">
+            <span class="text-emerald-700">${r.benar}</span> /
+            <span class="text-red-600">${r.salah}</span> /
+            <span class="text-slate-500">${r.kosong}</span>
+          </td>
+          <td class="px-5 py-3 text-center font-extrabold text-[#053524]">${r.nilai}</td>
+          <td class="px-5 py-3 text-center font-bold ${Number(r.pelanggaran) > 0 ? 'text-amber-600' : 'text-slate-400'}">${r.pelanggaran || 0}</td>
+        `;
+        rBody.appendChild(tr);
+      });
+
+      const infoEl = document.getElementById('resultsPageInfo');
+      const labelEl = document.getElementById('resultsPageLabel');
+      const prevBtn = document.getElementById('btnResultsPrev');
+      const nextBtn = document.getElementById('btnResultsNext');
+
+      if (infoEl) {
+        infoEl.textContent = totalItems === 0
+          ? 'Menampilkan 0 dari 0 hasil'
+          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} hasil`;
+      }
+      if (labelEl) labelEl.textContent = `Hal. ${resultsPage} / ${totalPages}`;
+      if (prevBtn) prevBtn.disabled = resultsPage <= 1;
+      if (nextBtn) nextBtn.disabled = resultsPage >= totalPages;
+    }
+
+    function changeParticipantsPageSize(value) {
+      participantsPageSize = value === 'ALL' ? 'ALL' : Math.max(1, Number(value) || 20);
+      participantsPage = 1;
+      renderParticipantsTable();
+    }
+
+    function changeParticipantsPage(delta) {
+      participantsPage += delta;
+      renderParticipantsTable();
+    }
+
+    function renderParticipantsTable() {
       const pBody = document.getElementById('participantsTableBody');
+      if (!pBody) return;
       pBody.innerHTML = '';
-      const totalQ = Number(data.totalQuestions || 0);
-      (data.participants || []).forEach(p => {
+
+      const list = proctorParticipantsCache || [];
+      const totalItems = list.length;
+      const totalQ = Number(proctorTotalQuestionsCache || 0);
+      const isAll = participantsPageSize === 'ALL';
+      const pageSize = isAll ? (totalItems || 1) : Number(participantsPageSize);
+      const totalPages = isAll ? 1 : Math.max(1, Math.ceil(totalItems / pageSize));
+
+      if (participantsPage > totalPages) participantsPage = totalPages;
+      if (participantsPage < 1) participantsPage = 1;
+
+      const startIdx = isAll ? 0 : (participantsPage - 1) * pageSize;
+      const endIdx = isAll ? totalItems : Math.min(startIdx + pageSize, totalItems);
+      const pageSlice = list.slice(startIdx, endIdx);
+
+      pageSlice.forEach(p => {
         const isDone = String(p.status || '').toUpperCase() === 'SELESAI';
         const badge = isDone
           ? 'bg-emerald-50 text-emerald-700'
@@ -2693,24 +2850,19 @@
         pBody.appendChild(tr);
       });
 
-      const rBody = document.getElementById('resultsTableBody');
-      rBody.innerHTML = '';
-      uniqueResults.forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="px-5 py-3 text-xs text-slate-500 font-mono">${escapeHtml(r.timestamp || '-')}</td>
-          <td class="px-5 py-3 font-mono font-semibold text-slate-700">${escapeHtml(r.noPeserta)}</td>
-          <td class="px-5 py-3 font-semibold text-slate-900">${escapeHtml(r.nama)}</td>
-          <td class="px-5 py-3 text-center text-xs font-bold">
-            <span class="text-emerald-700">${r.benar}</span> /
-            <span class="text-red-600">${r.salah}</span> /
-            <span class="text-slate-500">${r.kosong}</span>
-          </td>
-          <td class="px-5 py-3 text-center font-extrabold text-[#053524]">${r.nilai}</td>
-          <td class="px-5 py-3 text-center font-bold ${Number(r.pelanggaran) > 0 ? 'text-amber-600' : 'text-slate-400'}">${r.pelanggaran || 0}</td>
-        `;
-        rBody.appendChild(tr);
-      });
+      const infoEl = document.getElementById('participantsPageInfo');
+      const labelEl = document.getElementById('participantsPageLabel');
+      const prevBtn = document.getElementById('btnParticipantsPrev');
+      const nextBtn = document.getElementById('btnParticipantsNext');
+
+      if (infoEl) {
+        infoEl.textContent = totalItems === 0
+          ? 'Menampilkan 0 dari 0 peserta'
+          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} peserta`;
+      }
+      if (labelEl) labelEl.textContent = `Hal. ${participantsPage} / ${totalPages}`;
+      if (prevBtn) prevBtn.disabled = participantsPage <= 1;
+      if (nextBtn) nextBtn.disabled = participantsPage >= totalPages;
     }
 
     function openProctorHistoryModal(noPeserta) {
