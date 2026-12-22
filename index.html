@@ -1946,7 +1946,7 @@
         state.remainingSeconds--;
         updateTimerDisplay();
         if (state.remainingSeconds % 5 === 0) persistStudentSession();
-        if (state.remainingSeconds % 30 === 0) saveRemainingTimeToServer();
+        if (state.remainingSeconds % 60 === 0) saveRemainingTimeToServer();
         if (state.remainingSeconds <= 0) {
           clearInterval(timerInterval);
           showToast('Waktu ujian habis! Jawaban otomatis dikumpulkan.', 'warning');
@@ -1956,11 +1956,11 @@
 
       syncInterval = setInterval(() => {
         if (state.examActive) flushDirtyAnswers();
-      }, 4000);
+      }, 10000);
 
       statusCheckInterval = setInterval(() => {
         if (state.examActive) checkSessionResetFromServer();
-      }, 5000);
+      }, 15000);
     }
 
     function updateTimerDisplay() {
@@ -2591,7 +2591,7 @@
         const proctorView = document.getElementById('proctorView');
         if (!proctorView || proctorView.classList.contains('hidden')) return;
         refreshProctorData(true);
-      }, 4000);
+      }, 10000);
     }
 
     function stopProctorLivePolling() {
