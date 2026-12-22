@@ -888,88 +888,93 @@
   <!-- 2. HALAMAN UJIAN (SESUAI DESAIN REFERENSI EMERALD & GOLD)             -->
   <!-- ===================================================================== -->
   <div id="examView" class="hidden flex-1 flex flex-col min-h-screen">
-    <!-- Top Header Emerald -->
-    <header class="bg-emerald-premium text-white border-b-2 border-[#d9b24c] shadow-lg relative overflow-hidden">
-      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4 relative z-10">
-        <div class="flex items-center gap-3 min-w-0">
-          <svg class="w-11 h-11 shrink-0" viewBox="0 0 100 100" fill="none">
-            <path d="M24 72C12 58 13 38 26 24" stroke="#f0d073" stroke-width="4" stroke-linecap="round"/>
-            <path d="M76 72C88 58 87 38 74 24" stroke="#f0d073" stroke-width="4" stroke-linecap="round"/>
-            <polygon points="50,16 53,24 61,24 54.5,29 57,37 50,32 43,37 45.5,29 39,24 47,24" fill="#f0d073"/>
-            <path d="M30 48C37 45 44 47 50 52C56 47 63 45 70 48V68C63 65 56 67 50 72C44 67 37 65 30 68V48Z" fill="#04281b" stroke="#f0d073" stroke-width="3.5"/>
-          </svg>
-          <div class="min-w-0">
-            <h2 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Ujian Berbasis Komputer (CBT)</h2>
-            <p class="text-[#f5d980] text-[11px] sm:text-xs italic font-medium truncate">Posisi Menentukan Prestasi</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div class="bg-[#031f14]/75 border border-[#d4ad42]/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
-            <span class="w-7 h-7 rounded-full border-2 border-[#f0d073] flex items-center justify-center text-[#f0d073] text-xs font-bold">◷</span>
-            <div class="leading-tight">
-              <p id="liveClock" class="text-sm font-extrabold font-mono text-white">00:00</p>
-              <p id="liveDate" class="text-[10px] text-[#e8d9a5] hidden sm:block">-</p>
+    <!-- Top Header & Info Strip (Sticky pada tampilan HP) -->
+    <div class="sticky top-0 z-30 sm:static bg-[#eef2ee] sm:bg-transparent shadow-md sm:shadow-none">
+      <!-- Top Header Emerald -->
+      <header class="bg-emerald-premium text-white border-b-2 border-[#d9b24c] shadow-lg relative overflow-hidden">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4 relative z-10">
+          <div class="flex items-center gap-3 min-w-0">
+            <svg class="w-11 h-11 shrink-0" viewBox="0 0 100 100" fill="none">
+              <path d="M24 72C12 58 13 38 26 24" stroke="#f0d073" stroke-width="4" stroke-linecap="round"/>
+              <path d="M76 72C88 58 87 38 74 24" stroke="#f0d073" stroke-width="4" stroke-linecap="round"/>
+              <polygon points="50,16 53,24 61,24 54.5,29 57,37 50,32 43,37 45.5,29 39,24 47,24" fill="#f0d073"/>
+              <path d="M30 48C37 45 44 47 50 52C56 47 63 45 70 48V68C63 65 56 67 50 72C44 67 37 65 30 68V48Z" fill="#04281b" stroke="#f0d073" stroke-width="3.5"/>
+            </svg>
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Ujian Berbasis Komputer (CBT)</h2>
+              <p class="text-[#f5d980] text-[11px] sm:text-xs italic font-medium truncate">Posisi Menentukan Prestasi</p>
             </div>
           </div>
 
-          <button type="button" onclick="confirmFinishExam()"
-            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#04281b] hover:bg-[#0a4c34] border border-[#e0ba55] text-[#fae6a2] text-xs font-bold transition">
-            <span>✓</span>
-            <span>Selesai</span>
-          </button>
-        </div>
-      </div>
-    </header>
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="bg-[#031f14]/75 border border-[#d4ad42]/40 rounded-xl px-3 py-1.5 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full border-2 border-[#f0d073] flex items-center justify-center text-[#f0d073] text-xs font-bold">◷</span>
+              <div class="leading-tight">
+                <p id="liveClock" class="text-sm font-extrabold font-mono text-white">00:00</p>
+                <p id="liveDate" class="text-[10px] text-[#e8d9a5] hidden sm:block">-</p>
+              </div>
+            </div>
 
-    <main class="max-w-6xl w-full mx-auto px-4 py-4 sm:py-5 flex-1 flex flex-col gap-4">
+            <button type="button" onclick="confirmFinishExam()"
+              class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#04281b] hover:bg-[#0a4c34] border border-[#e0ba55] text-[#fae6a2] text-xs font-bold transition">
+              <span>✓</span>
+              <span>Selesai</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
       <!-- INFO STRIP KREM-EMAS (4 KOLOM) -->
-      <section class="bg-cream-strip rounded-2xl gold-border-soft shadow-sm px-4 py-3 grid grid-cols-2 lg:grid-cols-4 gap-3 items-center">
-        <div class="flex items-center gap-2.5 lg:border-r lg:border-[#dac58a] lg:pr-3 min-w-0">
-          <div class="w-9 h-9 rounded-full bg-[#073f2a] text-[#fae6a2] flex items-center justify-center shrink-0 text-sm">
-            👤
+      <div class="max-w-6xl w-full mx-auto px-4 pt-3 pb-2 sm:pt-5 sm:pb-0">
+        <section class="bg-cream-strip rounded-2xl gold-border-soft shadow-sm px-4 py-3 grid grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+          <div class="flex items-center gap-2.5 lg:border-r lg:border-[#dac58a] lg:pr-3 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-[#073f2a] text-[#fae6a2] flex items-center justify-center shrink-0 text-sm">
+              👤
+            </div>
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Peserta</p>
+              <p id="headerStudentName" class="text-xs sm:text-sm font-extrabold text-[#053524] truncate">Peserta</p>
+            </div>
           </div>
-          <div class="min-w-0">
-            <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Peserta</p>
-            <p id="headerStudentName" class="text-xs sm:text-sm font-extrabold text-[#053524] truncate">Peserta</p>
-          </div>
-        </div>
 
-        <div class="flex items-center gap-2.5 lg:border-r lg:border-[#dac58a] lg:pr-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-[#073f2a]/10 text-[#073f2a] flex items-center justify-center shrink-0 text-base">
-            📖
+          <div class="flex items-center gap-2.5 lg:border-r lg:border-[#dac58a] lg:pr-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-[#073f2a]/10 text-[#073f2a] flex items-center justify-center shrink-0 text-base">
+              📖
+            </div>
+            <div class="min-w-0">
+              <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Mata Ujian</p>
+              <p id="headerExamTitle" class="text-xs sm:text-sm font-extrabold text-[#053524] truncate">Ujian CBT</p>
+            </div>
           </div>
-          <div class="min-w-0">
-            <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Mata Ujian</p>
-            <p id="headerExamTitle" class="text-xs sm:text-sm font-extrabold text-[#053524] truncate">Ujian CBT</p>
-          </div>
-        </div>
 
-        <div class="flex items-center gap-2.5 lg:border-r lg:border-[#dac58a] lg:pr-3">
-          <div class="w-9 h-9 rounded-xl bg-[#073f2a]/10 text-[#073f2a] flex items-center justify-center shrink-0 text-base">
-            📄
+          <div class="flex items-center gap-2.5 lg:border-r lg:border-[#dac58a] lg:pr-3">
+            <div class="w-9 h-9 rounded-xl bg-[#073f2a]/10 text-[#073f2a] flex items-center justify-center shrink-0 text-base">
+              📄
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Jumlah Soal</p>
+              <p id="totalQuestionsLabel" class="text-xs sm:text-sm font-extrabold text-[#053524]">0 Soal</p>
+            </div>
           </div>
-          <div>
-            <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Jumlah Soal</p>
-            <p id="totalQuestionsLabel" class="text-xs sm:text-sm font-extrabold text-[#053524]">0 Soal</p>
-          </div>
-        </div>
 
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 shrink-0 flex items-center justify-center">
-            <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="14" fill="none" stroke="#e4d6a8" stroke-width="4.5" />
-              <circle id="timerRing" cx="18" cy="18" r="14" fill="none" stroke="#084c33" stroke-width="4.5"
-                stroke-dasharray="87.96" stroke-dashoffset="0" stroke-linecap="round" />
-            </svg>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 shrink-0 flex items-center justify-center">
+              <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="#e4d6a8" stroke-width="4.5" />
+                <circle id="timerRing" cx="18" cy="18" r="14" fill="none" stroke="#084c33" stroke-width="4.5"
+                  stroke-dasharray="87.96" stroke-dashoffset="0" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Sisa Waktu</p>
+              <p id="timerDisplay" class="text-sm sm:text-base font-extrabold font-mono text-[#053524]">00:00</p>
+            </div>
           </div>
-          <div>
-            <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Sisa Waktu</p>
-            <p id="timerDisplay" class="text-sm sm:text-base font-extrabold font-mono text-[#053524]">00:00</p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
+    </div>
 
+    <main class="max-w-6xl w-full mx-auto px-4 pt-2 pb-4 sm:pt-4 sm:pb-5 flex-1 flex flex-col gap-4">
       <!-- KARTU SOAL UTAMA -->
       <section class="bg-white rounded-3xl gold-border overflow-hidden flex-1 flex flex-col">
         <div class="bg-emerald-premium flex flex-wrap items-center justify-between gap-2 pr-4">
@@ -1013,17 +1018,19 @@
 
         <div class="px-5 sm:px-6 py-4 border-t border-[#e9dcb0] bg-[#fdfaf0] flex flex-wrap items-center justify-between gap-3">
           <button id="btnPrev" type="button" onclick="prevQuestion()"
-            class="px-5 py-2.5 rounded-full btn-cream-gold text-xs sm:text-sm font-bold disabled:opacity-40">
+            class="order-1 px-5 py-2.5 rounded-full btn-cream-gold text-xs sm:text-sm font-bold disabled:opacity-40">
             ‹ Sebelumnya
           </button>
 
-          <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-cream-gold cursor-pointer select-none">
-            <input id="doubtCheckbox" type="checkbox" onchange="toggleDoubt()" class="w-4 h-4 accent-amber-500 rounded" />
-            <span class="text-xs sm:text-sm font-bold">Ragu-ragu</span>
-          </label>
+          <div class="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
+            <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-cream-gold cursor-pointer select-none">
+              <input id="doubtCheckbox" type="checkbox" onchange="toggleDoubt()" class="w-4 h-4 accent-amber-500 rounded" />
+              <span class="text-xs sm:text-sm font-bold">Ragu-ragu</span>
+            </label>
+          </div>
 
           <button id="btnNext" type="button" onclick="nextQuestion()"
-            class="px-5 py-2.5 rounded-full btn-emerald-gold text-xs sm:text-sm font-bold">
+            class="order-2 sm:order-3 px-5 py-2.5 rounded-full btn-emerald-gold text-xs sm:text-sm font-bold">
             Berikutnya ›
           </button>
         </div>
