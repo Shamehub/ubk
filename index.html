@@ -909,8 +909,13 @@
       </div>
 
       <div class="bg-white rounded-2xl gold-border-soft shadow-sm overflow-hidden">
-        <div class="px-5 py-4 bg-cream-strip border-b border-[#e5cc85]">
+        <div class="px-5 py-4 bg-cream-strip border-b border-[#e5cc85] flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-extrabold text-[#053524]">Rekap Hasil Ujian</h3>
+          <button type="button" onclick="exportResultsCsv()"
+            class="px-3.5 py-2 rounded-xl btn-emerald-gold text-xs font-bold inline-flex items-center gap-1.5">
+            <span>📥</span>
+            <span>Export CSV / Excel</span>
+          </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -2106,7 +2111,7 @@
     // =========================================================================
     // SELESAI & KUMPULKAN UJIAN + RIWAYAT JAWABAN PESERTA
     // =========================================================================
-    function renderHistoryCardsInto(containerEl, historyList) {
+    function renderHistoryCardsInto(containerEl, historyList, options = {}) {
       if (!containerEl) return;
       containerEl.innerHTML = '';
       if (!Array.isArray(historyList) || historyList.length === 0) {
@@ -2114,13 +2119,16 @@
         return;
       }
 
+      const allowManualEssay = Boolean(options.allowManualEssay && options.noPeserta);
+      const targetNoPeserta = String(options.noPeserta || '');
+
       historyList.forEach(item => {
         const statusMeta = item.status === 'BENAR'
           ? { label: 'BENAR', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', border: 'border-emerald-200' }
           : item.status === 'SALAH'
             ? { label: 'SALAH', badge: 'bg-red-100 text-red-700 border-red-300', border: 'border-red-200' }
             : item.status === 'REVIEW'
-              ? { label: 'ESSAY', badge: 'bg-blue-100 text-blue-800 border-blue-300', border: 'border-blue-200' }
+              ? { label: 'ESSAY (REVIEW)', badge: 'bg-blue-100 text-blue-800 border-blue-300', border: 'border-blue-200' }
               : { label: 'KOSONG', badge: 'bg-slate-100 text-slate-600 border-slate-300', border: 'border-slate-200' };
 
         const userAnsDisplay = item.userAnswer
@@ -2130,6 +2138,35 @@
         const keyDisplay = (item.correctKey !== undefined && item.correctKey !== '')
           ? (item.type === 'ESSAY' ? escapeHtml(item.correctKey) : `<strong>${escapeHtml(item.correctKey)}.</strong> ${escapeHtml(item.correctText || '')}`)
           : '<em class="text-slate-400">-</em>';
+
+        let manualScoreHtml = '';
+        if (allowManualEssay && item.type === 'ESSAY') {
+          const safeQid = escapeHtml(item.id);
+          const safeNo = escapeHtml(targetNoPeserta);
+          const currentScore = (item.awardedScore !== undefined && item.awardedScore !== null) ? Number(item.awardedScore) : 0;
+          const maxScore = (item.maxScore !== undefined && item.maxScore !== null && item.maxScore !== '') ? Number(item.maxScore) : '';
+          const statusTag = item.isManual
+            ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Dinilai Manual</span>'
+            : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Perlu Koreksi</span>';
+
+          manualScoreHtml = `
+            <div class="pt-2 mt-1 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold text-[#053524]">Nilai Essay:</span>
+                ${statusTag}
+                ${maxScore !== '' ? `<span class="text-[10px] text-slate-500 font-semibold">(Maks: ${maxScore})</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="essayScoreInput_${safeQid}" type="number" step="0.5" min="0" value="${currentScore}"
+                  class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:border-[#0a5639] outline-none text-xs font-extrabold text-center text-[#053524]" />
+                <button type="button" onclick="saveManualEssayScore('${safeNo}', '${safeQid}', this)"
+                  class="px-3 py-1.5 rounded-lg btn-emerald-gold text-[11px] font-bold inline-flex items-center justify-center">
+                  Simpan Nilai
+                </button>
+              </div>
+            </div>
+          `;
+        }
 
         const card = document.createElement('div');
         card.className = `bg-white rounded-2xl border ${statusMeta.border} p-4 shadow-sm space-y-2.5`;
@@ -2155,6 +2192,7 @@
               <p class="text-emerald-900 leading-snug">${keyDisplay}</p>
             </div>
           </div>
+          ${manualScoreHtml}
         `;
         containerEl.appendChild(card);
       });
@@ -2730,6 +2768,45 @@
       renderResultsTable();
     }
 
+    function exportResultsCsv() {
+      const list = proctorResultsCache || [];
+      if (list.length === 0) {
+        return showToast('Belum ada data hasil ujian untuk diekspor.', 'warning');
+      }
+
+      const escapeCsv = (val) => {
+        const s = String(val === null || val === undefined ? '' : val);
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+
+      const header = ['No', 'Waktu', 'No. Peserta', 'Nama', 'Benar', 'Salah', 'Kosong', 'Nilai', 'Pelanggaran'];
+      const rows = list.map((r, idx) => [
+        idx + 1,
+        escapeCsv(r.timestamp || '-'),
+        escapeCsv(r.noPeserta || ''),
+        escapeCsv(r.nama || ''),
+        r.benar ?? 0,
+        r.salah ?? 0,
+        r.kosong ?? 0,
+        r.nilai ?? 0,
+        r.pelanggaran ?? 0
+      ].join(','));
+
+      // Gunakan BOM UTF-8 (\uFEFF) agar Microsoft Excel membaca kolom & karakter dengan benar
+      const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `rekap_hasil_ubk_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Rekap ${list.length} peserta berhasil diekspor ke CSV/Excel!`, 'success');
+    }
+
     function renderResultsTable() {
       const rBody = document.getElementById('resultsTableBody');
       if (!rBody) return;
@@ -2775,7 +2852,9 @@
           ? 'Menampilkan 0 dari 0 hasil'
           : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} hasil`;
       }
-      if (labelEl) labelEl.textContent = `Hal. ${resultsPage} / ${totalPages}`;
+      if (labelEl) {
+        labelEl.textContent = `Hal. ${resultsPage} / ${totalPages}`;
+      }
       if (prevBtn) prevBtn.disabled = resultsPage <= 1;
       if (nextBtn) nextBtn.disabled = resultsPage >= totalPages;
     }
@@ -2797,8 +2876,8 @@
       pBody.innerHTML = '';
 
       const list = proctorParticipantsCache || [];
+      const totalQ = proctorTotalQuestionsCache || 0;
       const totalItems = list.length;
-      const totalQ = Number(proctorTotalQuestionsCache || 0);
       const isAll = participantsPageSize === 'ALL';
       const pageSize = isAll ? (totalItems || 1) : Number(participantsPageSize);
       const totalPages = isAll ? 1 : Math.max(1, Math.ceil(totalItems / pageSize));
@@ -2811,37 +2890,49 @@
       const pageSlice = list.slice(startIdx, endIdx);
 
       pageSlice.forEach(p => {
-        const isDone = String(p.status || '').toUpperCase() === 'SELESAI';
-        const badge = isDone
-          ? 'bg-emerald-50 text-emerald-700'
+        const badge = p.status === 'SELESAI'
+          ? 'bg-emerald-100 text-emerald-800'
           : p.status === 'MENGERJAKAN'
-            ? 'bg-amber-50 text-amber-700'
+            ? 'bg-amber-100 text-amber-800'
             : 'bg-slate-100 text-slate-600';
-        const answeredText = totalQ > 0 ? `${Number(p.answeredCount || 0)} / ${totalQ}` : `${Number(p.answeredCount || 0)}`;
-        const remainingText = (p.remainingSeconds !== null && p.remainingSeconds !== undefined && p.remainingSeconds !== '')
+        const answered = Number(p.answeredCount || 0);
+        const progressLabel = totalQ > 0 ? `${answered} / ${totalQ}` : `${answered}`;
+        const progressColor = (totalQ > 0 && answered >= totalQ)
+          ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+          : answered > 0
+            ? 'text-blue-700 bg-blue-50 border-blue-200'
+            : 'text-slate-500 bg-slate-50 border-slate-200';
+
+        const remLabel = (p.remainingSeconds !== null && p.remainingSeconds !== undefined)
           ? formatDuration(p.remainingSeconds)
           : '-';
+        const remColor = p.status === 'SELESAI'
+          ? 'text-slate-400'
+          : (p.remainingSeconds !== null && p.remainingSeconds <= 300)
+            ? 'text-red-600 font-extrabold'
+            : 'text-[#053524] font-bold';
 
         const safeNo = escapeHtml(p.noPeserta);
         const safeNama = escapeHtml(p.nama);
-        const nameCellHtml = isDone
-          ? `<button type="button" onclick="openProctorHistoryModal('${safeNo}')"
-               class="text-left font-bold text-[#0a5639] hover:text-[#032116] underline decoration-[#d4ad42] decoration-2 underline-offset-4 transition flex items-center gap-1.5">
-               <span>${safeNama}</span>
-               <span class="text-[10px] no-underline px-1.5 py-0.5 rounded bg-[#fdf5dd] border border-[#e5cc85] text-[#8a6d1c] font-bold">Lihat</span>
+        const namaCell = p.status === 'SELESAI'
+          ? `<button type="button" onclick="openProctorHistoryModal('${safeNo}')" title="Lihat histori jawaban &amp; kunci"
+               class="text-left font-bold text-[#0a5639] hover:text-[#053524] underline decoration-[#d4ad42] decoration-2 underline-offset-2 transition">
+               ${safeNama}
              </button>`
           : `<span class="font-semibold text-slate-900">${safeNama}</span>`;
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="px-5 py-3 font-mono font-semibold text-slate-700">${safeNo}</td>
-          <td class="px-5 py-3">${nameCellHtml}</td>
-          <td class="px-5 py-3 text-slate-600">${escapeHtml(p.kelas)}</td>
+          <td class="px-5 py-3">${namaCell}</td>
+          <td class="px-5 py-3 text-slate-600">${escapeHtml(p.kelas || '-')}</td>
           <td class="px-5 py-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(p.status)}</span></td>
-          <td class="px-5 py-3 text-center font-bold text-[#053524]">${answeredText}</td>
-          <td class="px-5 py-3 text-center font-mono font-bold text-slate-700">${remainingText}</td>
+          <td class="px-5 py-3 text-center">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${progressColor}">${progressLabel}</span>
+          </td>
+          <td class="px-5 py-3 text-center font-mono text-xs ${remColor}">${remLabel}</td>
           <td class="px-5 py-3 text-right">
-            <button type="button" onclick="resetParticipant('${safeNo}', this)"
+            <button type="button" onclick="resetStudentLogin('${safeNo}', this)"
               class="px-3 py-1.5 rounded-lg btn-cream-gold text-xs font-bold inline-flex items-center justify-center">
               Reset Login
             </button>
@@ -2860,7 +2951,9 @@
           ? 'Menampilkan 0 dari 0 peserta'
           : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} peserta`;
       }
-      if (labelEl) labelEl.textContent = `Hal. ${participantsPage} / ${totalPages}`;
+      if (labelEl) {
+        labelEl.textContent = `Hal. ${participantsPage} / ${totalPages}`;
+      }
       if (prevBtn) prevBtn.disabled = participantsPage <= 1;
       if (nextBtn) nextBtn.disabled = participantsPage >= totalPages;
     }
@@ -2868,131 +2961,109 @@
     function openProctorHistoryModal(noPeserta) {
       const modal = document.getElementById('historyModal');
       const body = document.getElementById('historyModalBody');
-      document.getElementById('historyModalTitle').textContent = 'Memuat Histori Jawaban...';
-      document.getElementById('historyModalSubtitle').textContent = `Nomor Peserta: ${noPeserta}`;
+      document.getElementById('historyModalTitle').textContent = 'Memuat Histori...';
+      document.getElementById('historyModalSubtitle').textContent = `No. Peserta: ${noPeserta}`;
       document.getElementById('historyModalTimestamp').textContent = 'Waktu Selesai: -';
-      body.innerHTML = '<div class="text-center py-10 text-sm font-semibold text-slate-500">Sedang mengambil data jawaban peserta dari server...</div>';
+      body.innerHTML = '<div class="text-center py-12 text-xs text-slate-500 font-semibold">Mengambil riwayat jawaban peserta...</div>';
       modal.classList.remove('hidden');
 
       if (IS_GAS) {
         google.script.run
           .withSuccessHandler(res => {
             if (!res || !res.success) {
-              body.innerHTML = `<div class="text-center py-8 text-sm font-semibold text-red-600">${escapeHtml((res && res.message) || 'Gagal memuat histori jawaban.')}</div>`;
+              body.innerHTML = `<div class="text-center py-10 text-xs text-red-600 font-bold">${escapeHtml((res && res.message) || 'Gagal memuat histori.')}</div>`;
               return;
             }
             populateProctorHistoryModal(res);
           })
           .withFailureHandler(err => {
-            body.innerHTML = `<div class="text-center py-8 text-sm font-semibold text-red-600">Error: ${escapeHtml(err.message)}</div>`;
+            body.innerHTML = `<div class="text-center py-10 text-xs text-red-600 font-bold">Error: ${escapeHtml(err.message)}</div>`;
           })
           .getParticipantHistory(state.proctorAuth.username, state.proctorAuth.password, noPeserta);
       } else {
-        body.innerHTML = '<div class="text-center py-8 text-sm font-semibold text-red-600">Tidak terhubung ke Spreadsheet.</div>';
+        body.innerHTML = '<div class="text-center py-10 text-xs text-red-600 font-bold">Histori peserta hanya tersedia saat terhubung ke Spreadsheet (Google Apps Script).</div>';
       }
     }
 
     function populateProctorHistoryModal(data) {
-      state.lastProctorHistory = { ...data, showScore: true };
-      const sum = data.summary || {};
+      state.lastProctorHistory = {
+        noPeserta: data.noPeserta,
+        nama: data.nama,
+        kelas: data.kelas || '-',
+        examTitle: data.examTitle || 'Ujian Berbasis Komputer',
+        showScore: true,
+        summary: data.summary || {},
+        history: data.history || []
+      };
+
       document.getElementById('historyModalTitle').textContent = data.nama || data.noPeserta;
-      document.getElementById('historyModalSubtitle').textContent = `No. ${data.noPeserta} • Kelas ${data.kelas || '-'} • ${data.examTitle || 'Ujian CBT'}`;
+      document.getElementById('historyModalSubtitle').textContent = `No. Peserta: ${data.noPeserta}  •  Kelas: ${data.kelas || '-'}  •  ${data.examTitle || ''}`;
+      const sum = data.summary || {};
       document.getElementById('histSumNilai').textContent = sum.nilai ?? 0;
       document.getElementById('histSumBenar').textContent = sum.benar ?? 0;
       document.getElementById('histSumSalah').textContent = sum.salah ?? 0;
       document.getElementById('histSumKosong').textContent = sum.kosong ?? 0;
       document.getElementById('histSumViol').textContent = sum.pelanggaran ?? 0;
       document.getElementById('historyModalTimestamp').textContent = `Waktu Selesai: ${sum.timestamp || '-'}`;
-      renderHistoryCardsInto(document.getElementById('historyModalBody'), data.history || []);
+
+      renderHistoryCardsInto(document.getElementById('historyModalBody'), data.history || [], {
+        allowManualEssay: true,
+        noPeserta: data.noPeserta
+      });
+    }
+
+    function saveManualEssayScore(noPeserta, questionId, btnEl) {
+      const input = document.getElementById(`essayScoreInput_${questionId}`);
+      if (!input) return;
+      const val = Number(input.value);
+      if (isNaN(val) || val < 0) {
+        return showToast('Nilai essay harus berupa angka 0 atau lebih.', 'warning');
+      }
+
+      if (IS_GAS) {
+        setBtnLoading(btnEl, true, 'Menyimpan...');
+        google.script.run
+          .withSuccessHandler(res => {
+            setBtnLoading(btnEl, false);
+            if (res && res.success) {
+              const sum = res.summary || {};
+              if (sum.nilai !== undefined) document.getElementById('histSumNilai').textContent = sum.nilai;
+              if (sum.benar !== undefined) document.getElementById('histSumBenar').textContent = sum.benar;
+              if (sum.salah !== undefined) document.getElementById('histSumSalah').textContent = sum.salah;
+              if (sum.kosong !== undefined) document.getElementById('histSumKosong').textContent = sum.kosong;
+              if (state.lastProctorHistory && state.lastProctorHistory.summary) {
+                Object.assign(state.lastProctorHistory.summary, sum);
+              }
+              showToast(`Nilai essay soal ${questionId} disimpan (${val}). Nilai akhir diperbarui menjadi ${sum.nilai}.`, 'success');
+              openProctorHistoryModal(noPeserta);
+              refreshProctorData(true);
+            } else {
+              showToast((res && res.message) || 'Gagal menyimpan nilai essay.', 'error');
+            }
+          })
+          .withFailureHandler(err => {
+            setBtnLoading(btnEl, false);
+            showToast('Error: ' + err.message, 'error');
+          })
+          .saveEssayScore(state.proctorAuth.username, state.proctorAuth.password, noPeserta, questionId, val);
+      } else {
+        showToast('Koreksi manual essay hanya tersedia saat terhubung ke Spreadsheet.', 'error');
+      }
     }
 
     function closeHistoryModal() {
       document.getElementById('historyModal').classList.add('hidden');
     }
 
-    function randomizeToken() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let token = '';
-      for (let i = 0; i < 6; i++) {
-        token += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      document.getElementById('newTokenInput').value = token;
-    }
-
-    function saveProctorToken() {
-      const newToken = document.getElementById('newTokenInput').value.trim().toUpperCase();
-      if (!newToken) return showToast('Token tidak boleh kosong!', 'warning');
-      const btn = document.getElementById('btnSaveToken');
-
-      if (IS_GAS) {
-        setBtnLoading(btn, true, 'Menyimpan...');
-        google.script.run
-          .withSuccessHandler(res => {
-            setBtnLoading(btn, false);
-            if (res && res.success) {
-              document.getElementById('proctorActiveToken').textContent = res.token;
-              showToast('Token ujian berhasil diperbarui!', 'success');
-            } else {
-              showToast((res && res.message) || 'Gagal menyimpan token.', 'error');
-            }
-          })
-          .withFailureHandler(err => {
-            setBtnLoading(btn, false);
-            showToast('Error: ' + err.message, 'error');
-          })
-          .updateToken(state.proctorAuth.username, state.proctorAuth.password, newToken);
-      } else {
-        showToast('Perubahan token hanya tersedia saat terhubung ke Spreadsheet.', 'error');
-      }
-    }
-
-    function handleToggleShowScore() {
-      const showScore = document.getElementById('toggleShowScore').checked;
-      if (IS_GAS) {
-        google.script.run
-          .withSuccessHandler(res => {
-            if (res && res.success) {
-              showToast(showScore ? 'Nilai akan ditampilkan ke peserta.' : 'Nilai disembunyikan dari peserta.', 'success');
-            } else {
-              showToast((res && res.message) || 'Gagal mengubah pengaturan nilai.', 'error');
-            }
-          })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
-          .updateShowScoreSetting(state.proctorAuth.username, state.proctorAuth.password, showScore);
-      } else {
-        showToast('Pengaturan hanya dapat diubah saat terhubung ke Spreadsheet.', 'error');
-      }
-    }
-
-    function handleToggleShowHistory() {
-      const showHistory = document.getElementById('toggleShowHistory').checked;
-      if (IS_GAS) {
-        google.script.run
-          .withSuccessHandler(res => {
-            if (res && res.success) {
-              showToast(showHistory ? 'Riwayat jawaban ditampilkan ke peserta setelah selesai.' : 'Riwayat jawaban disembunyikan dari peserta.', 'success');
-            } else {
-              showToast((res && res.message) || 'Gagal mengubah pengaturan riwayat jawaban.', 'error');
-            }
-          })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
-          .updateShowHistorySetting(state.proctorAuth.username, state.proctorAuth.password, showHistory);
-      } else {
-        showToast('Pengaturan hanya dapat diubah saat terhubung ke Spreadsheet.', 'error');
-      }
-    }
-
     function updateExamStartedUI(isStarted) {
       const badge = document.getElementById('examStartedBadge');
       const btn = document.getElementById('btnToggleExamStart');
       const iconWrap = document.getElementById('examStatusIconWrap');
-      if (!badge || !btn || !iconWrap) return;
-
       if (isStarted) {
-        badge.textContent = 'Sedang Berlangsung';
+        badge.textContent = 'Ujian Berlangsung';
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wide';
-        btn.textContent = '⏸ Hentikan Login Ujian';
-        btn.className = 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 border border-amber-300 text-xs font-bold text-white shadow transition shrink-0 inline-flex items-center justify-center';
+        btn.textContent = '⏹ Hentikan Ujian';
+        btn.className = 'px-5 py-2.5 rounded-xl bg-red-600/90 hover:bg-red-700 border border-red-300/40 text-xs font-bold text-white transition shrink-0 inline-flex items-center justify-center';
         iconWrap.textContent = '▶';
         iconWrap.className = 'w-11 h-11 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center justify-center text-xl shrink-0';
       } else {
@@ -3014,13 +3085,11 @@
           .withSuccessHandler(res => {
             setBtnLoading(btn, false);
             if (res && res.success) {
-              state.proctorExamStarted = Boolean(res.examStarted);
-              updateExamStartedUI(state.proctorExamStarted);
+              state.proctorExamStarted = nextState;
+              updateExamStartedUI(nextState);
               showToast(
-                state.proctorExamStarted
-                  ? 'Ujian resmi dimulai! Peserta sekarang dapat login.'
-                  : 'Sesi login ujian dijeda. Peserta baru tidak dapat login.',
-                state.proctorExamStarted ? 'success' : 'warning'
+                nextState ? 'Ujian telah DIMULAI. Peserta sekarang dapat login!' : 'Ujian telah DIHENTIKAN. Login peserta ditutup sementara.',
+                nextState ? 'success' : 'warning'
               );
             } else {
               showToast((res && res.message) || 'Gagal mengubah status ujian.', 'error');
@@ -3032,7 +3101,66 @@
           })
           .updateExamStartedSetting(state.proctorAuth.username, state.proctorAuth.password, nextState);
       } else {
-        showToast('Pengaturan hanya dapat diubah saat terhubung ke Spreadsheet.', 'error');
+        showToast('Tidak dapat mengubah status ujian: belum terhubung ke Spreadsheet.', 'error');
+      }
+    }
+
+    function randomizeToken() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let t = '';
+      for (let i = 0; i < 6; i++) t += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById('newTokenInput').value = t;
+    }
+
+    function saveProctorToken() {
+      const newToken = document.getElementById('newTokenInput').value.trim().toUpperCase();
+      if (!newToken) return showToast('Token tidak boleh kosong.', 'warning');
+      const btn = document.getElementById('btnSaveToken');
+      if (IS_GAS) {
+        setBtnLoading(btn, true, 'Menyimpan...');
+        google.script.run
+          .withSuccessHandler(res => {
+            setBtnLoading(btn, false);
+            if (res && res.success) {
+              document.getElementById('proctorActiveToken').textContent = newToken;
+              showToast(`Token berhasil diperbarui ke ${newToken}`, 'success');
+            } else showToast((res && res.message) || 'Gagal memperbarui token.', 'error');
+          })
+          .withFailureHandler(err => {
+            setBtnLoading(btn, false);
+            showToast('Error: ' + err.message, 'error');
+          })
+          .updateToken(state.proctorAuth.username, state.proctorAuth.password, newToken);
+      } else {
+        showToast('Tidak dapat menyimpan token: belum terhubung ke Spreadsheet.', 'error');
+      }
+    }
+
+    function handleToggleShowScore() {
+      const showScore = document.getElementById('toggleShowScore').checked;
+      if (IS_GAS) {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (res && res.success) showToast(showScore ? 'Nilai akan ditampilkan ke peserta.' : 'Nilai disembunyikan dari peserta.', 'success');
+            else showToast((res && res.message) || 'Gagal mengubah pengaturan.', 'error');
+          })
+          .updateShowScoreSetting(state.proctorAuth.username, state.proctorAuth.password, showScore);
+      } else {
+        showToast('Pengaturan gagal disimpan: belum terhubung ke Spreadsheet.', 'error');
+      }
+    }
+
+    function handleToggleShowHistory() {
+      const showHistory = document.getElementById('toggleShowHistory').checked;
+      if (IS_GAS) {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (res && res.success) showToast(showHistory ? 'Riwayat jawaban akan ditampilkan ke peserta.' : 'Riwayat jawaban disembunyikan dari peserta.', 'success');
+            else showToast((res && res.message) || 'Gagal mengubah pengaturan.', 'error');
+          })
+          .updateShowHistorySetting(state.proctorAuth.username, state.proctorAuth.password, showHistory);
+      } else {
+        showToast('Pengaturan gagal disimpan: belum terhubung ke Spreadsheet.', 'error');
       }
     }
 
@@ -3041,28 +3169,24 @@
       const durationMinutes = Number(document.getElementById('settingDurationMinutes').value);
       const pgScore = Number(document.getElementById('settingPgScore').value);
       const essayScore = Number(document.getElementById('settingEssayScore').value);
-      const maxViolations = Number(document.getElementById('settingMaxViolations').value);
-
-      if (!examTitle) return showToast('Nama mata ujian tidak boleh kosong!', 'warning');
-      if (!durationMinutes || durationMinutes < 1) return showToast('Durasi menit harus minimal 1 menit!', 'warning');
-      if (!maxViolations || maxViolations < 1) return showToast('Batas pelanggaran minimal 1!', 'warning');
-
-      const settings = {
-        examTitle,
-        durationMinutes: Math.floor(durationMinutes),
-        pgScore: isNaN(pgScore) ? 0 : pgScore,
-        essayScore: isNaN(essayScore) ? 0 : essayScore,
-        maxViolations: Math.floor(maxViolations)
-      };
-
+      const maxViolations = Math.max(1, Math.floor(Number(document.getElementById('settingMaxViolations').value) || 3));
       const btn = document.getElementById('btnSaveSettings');
+
+      if (!examTitle) return showToast('Silakan pilih Nama Mata Ujian terlebih dahulu.', 'warning');
+      if (isNaN(durationMinutes) || durationMinutes < 1) return showToast('Durasi pengerjaan minimal 1 menit.', 'warning');
+      if (isNaN(pgScore) || pgScore < 0) return showToast('Nilai per soal PG tidak valid.', 'warning');
+      if (isNaN(essayScore) || essayScore < 0) return showToast('Nilai per soal Essay tidak valid.', 'warning');
+      if (isNaN(maxViolations) || maxViolations < 1) return showToast('Batas pelanggaran minimal 1 kali.', 'warning');
+
       if (IS_GAS) {
         setBtnLoading(btn, true, 'Menyimpan...');
         google.script.run
           .withSuccessHandler(res => {
             setBtnLoading(btn, false);
             if (res && res.success) {
-              showToast('Pengaturan mata ujian, durasi, bobot nilai & batas pelanggaran berhasil disimpan!', 'success');
+              state.examTitle = examTitle;
+              state.maxViolations = maxViolations;
+              showToast('Pengaturan mata ujian, durasi, bobot nilai, dan batas pelanggaran berhasil disimpan!', 'success');
               refreshProctorData(true);
             } else {
               showToast((res && res.message) || 'Gagal menyimpan pengaturan.', 'error');
@@ -3072,34 +3196,61 @@
             setBtnLoading(btn, false);
             showToast('Error: ' + err.message, 'error');
           })
-          .updateExamSettings(state.proctorAuth.username, state.proctorAuth.password, settings);
+          .updateExamSettings(state.proctorAuth.username, state.proctorAuth.password, {
+            examTitle,
+            durationMinutes,
+            pgScore,
+            essayScore,
+            maxViolations
+          });
       } else {
-        showToast('Pengaturan hanya dapat disimpan saat terhubung ke Spreadsheet.', 'error');
+        showToast('Pengaturan gagal disimpan: belum terhubung ke Spreadsheet.', 'error');
+      }
+    }
+
+    function resetStudentLogin(noPeserta, btnEl) {
+      if (IS_GAS) {
+        setBtnLoading(btnEl, true, 'Mereset...');
+        google.script.run
+          .withSuccessHandler(res => {
+            setBtnLoading(btnEl, false);
+            if (res && res.success) {
+              showToast(`Status login ${noPeserta} berhasil direset.`, 'success');
+              refreshProctorData(true);
+            } else showToast((res && res.message) || 'Gagal reset login.', 'error');
+          })
+          .withFailureHandler(err => {
+            setBtnLoading(btnEl, false);
+            showToast('Error: ' + err.message, 'error');
+          })
+          .resetParticipantLogin(state.proctorAuth.username, state.proctorAuth.password, noPeserta);
+      } else {
+        showToast('Reset login gagal: belum terhubung ke Spreadsheet.', 'error');
       }
     }
 
     function confirmResetAllParticipants() {
       openModal({
-        title: 'Reset Login Semua Peserta?',
+        title: 'Reset Semua Login Peserta?',
         icon: '⚠️',
         confirmText: 'Ya, Reset Semua',
-        message: 'Seluruh peserta yang sedang MENGERJAKAN akan direset statusnya menjadi BELUM agar dapat login kembali (jawaban & sisa waktu tetap aman). Peserta yang sudah SELESAI tidak akan direset.',
-        onConfirm: resetAllParticipants
+        message: 'Semua peserta yang sedang berstatus MENGERJAKAN akan direset menjadi BELUM (agar bisa login ulang). Jawaban dan sisa waktu mereka tetap aman tersimpan.',
+        onConfirm: executeResetAllParticipants
       });
     }
 
-    function resetAllParticipants() {
+    function executeResetAllParticipants() {
       const btn = document.getElementById('btnResetAll');
       if (IS_GAS) {
-        setBtnLoading(btn, true, 'Mereset...');
+        setBtnLoading(btn, true, 'Mereset Semua...');
         google.script.run
           .withSuccessHandler(res => {
             setBtnLoading(btn, false);
             if (res && res.success) {
-              showToast(`${res.count || 0} peserta berhasil direset login.`, 'success');
+              showToast(`Berhasil mereset ${res.count || 0} peserta yang sedang mengerjakan.`, 'success');
               refreshProctorData(true);
             } else {
-              showToast((res && res.message) || 'Gagal reset semua peserta.', 'error');
+              showToast((res && res.message) || 'Gagal mereset semua peserta.', 'error');
             }
           })
           .withFailureHandler(err => {
@@ -3108,51 +3259,26 @@
           })
           .resetAllParticipantsLogin(state.proctorAuth.username, state.proctorAuth.password);
       } else {
-        showToast('Reset login hanya tersedia saat terhubung ke Spreadsheet.', 'error');
-      }
-    }
-
-    function resetParticipant(noPeserta, btnEl) {
-      if (IS_GAS) {
-        setBtnLoading(btnEl, true, 'Mereset...');
-        google.script.run
-          .withSuccessHandler(res => {
-            setBtnLoading(btnEl, false);
-            if (res && res.success) {
-              showToast(`Login peserta ${noPeserta} berhasil direset.`, 'success');
-              refreshProctorData(true);
-            } else {
-              showToast((res && res.message) || 'Gagal reset peserta.', 'error');
-            }
-          })
-          .withFailureHandler(err => {
-            setBtnLoading(btnEl, false);
-            showToast('Error: ' + err.message, 'error');
-          })
-          .resetParticipantLogin(state.proctorAuth.username, state.proctorAuth.password, noPeserta);
-      } else {
-        showToast('Reset login hanya tersedia saat terhubung ke Spreadsheet.', 'error');
+        showToast('Reset massal gagal: belum terhubung ke Spreadsheet.', 'error');
       }
     }
 
     // =========================================================================
-    // INPUT & IMPORT BANK SOAL (PROKTOR)
+    // MANAJEMEN BANK SOAL (TAMBAH SOAL & IMPORT MASSAL CSV/EXCEL)
     // =========================================================================
     let parsedImportQuestions = [];
 
     function openAddQuestionModal() {
-      document.getElementById('addQuestionForm').reset();
-      document.getElementById('qInputType').value = 'PG';
-      const activeSubj = document.getElementById('settingExamTitle') ? document.getElementById('settingExamTitle').value : '';
-      const subjInput = document.getElementById('qInputMataUjian');
-      if (subjInput && activeSubj) subjInput.value = activeSubj;
-
+      const form = document.getElementById('addQuestionForm');
+      if (form) form.reset();
+      const activeTitle = document.getElementById('settingExamTitle').value || '';
+      document.getElementById('qInputMataUjian').value = activeTitle;
       const statusEl = document.getElementById('qImageUploadStatus');
-      const previewEl = document.getElementById('qImagePreview');
       if (statusEl) {
         statusEl.textContent = '';
         statusEl.className = 'hidden text-[11px] font-semibold';
       }
+      const previewEl = document.getElementById('qImagePreview');
       if (previewEl) {
         previewEl.src = '';
         previewEl.classList.add('hidden');
@@ -3164,14 +3290,8 @@
     function handleQuestionImageUpload(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-
-      const statusEl = document.getElementById('qImageUploadStatus');
-      const previewEl = document.getElementById('qImagePreview');
-      const driveIdInput = document.getElementById('qInputDriveId');
-      const saveBtn = document.getElementById('btnSaveQuestion');
-
-      if (!file.type.startsWith('image/')) {
-        showToast('Harap pilih file gambar (JPG, PNG, GIF, WebP).', 'warning');
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('File harus berupa gambar (PNG, JPG, GIF, WEBP).', 'warning');
         event.target.value = '';
         return;
       }
@@ -3181,24 +3301,33 @@
         return;
       }
 
+      const statusEl = document.getElementById('qImageUploadStatus');
+      const previewEl = document.getElementById('qImagePreview');
+      const driveInput = document.getElementById('qInputDriveId');
+      const saveBtn = document.getElementById('btnSaveQuestion');
+
+      statusEl.textContent = 'Mengunggah gambar ke Google Drive...';
+      statusEl.className = 'text-[11px] font-semibold text-amber-700';
+      if (saveBtn) setBtnLoading(saveBtn, true, 'Mengunggah...');
+
       const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = String(ev.target.result || '');
-        previewEl.src = dataUrl;
-        previewEl.classList.remove('hidden');
-        statusEl.textContent = 'Mengunggah gambar ke Google Drive...';
-        statusEl.className = 'text-[11px] font-semibold text-amber-700';
+      reader.onload = (e) => {
+        const dataUrl = String(e.target.result || '');
+        const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+        if (previewEl) {
+          previewEl.src = dataUrl;
+          previewEl.classList.remove('hidden');
+        }
 
         if (IS_GAS) {
-          saveBtn.disabled = true;
           google.script.run
             .withSuccessHandler(res => {
-              saveBtn.disabled = false;
+              if (saveBtn) setBtnLoading(saveBtn, false);
               if (res && res.success && res.fileId) {
-                driveIdInput.value = res.fileId;
-                statusEl.textContent = '✓ Gambar tersimpan di Google Drive (ID siap disimpan ke Spreadsheet).';
+                driveInput.value = res.fileId;
+                statusEl.textContent = 'Gambar berhasil diunggah! ID Drive terisi otomatis.';
                 statusEl.className = 'text-[11px] font-semibold text-emerald-700';
-                showToast('Gambar berhasil diunggah ke Google Drive!', 'success');
+                showToast('Gambar soal berhasil diunggah ke Google Drive!', 'success');
               } else {
                 statusEl.textContent = (res && res.message) || 'Gagal mengunggah gambar.';
                 statusEl.className = 'text-[11px] font-semibold text-red-600';
@@ -3206,14 +3335,15 @@
               }
             })
             .withFailureHandler(err => {
-              saveBtn.disabled = false;
+              if (saveBtn) setBtnLoading(saveBtn, false);
               statusEl.textContent = 'Error upload: ' + err.message;
               statusEl.className = 'text-[11px] font-semibold text-red-600';
               showToast('Error upload: ' + err.message, 'error');
             })
-            .uploadQuestionImage(state.proctorAuth.username, state.proctorAuth.password, dataUrl, file.name, file.type);
+            .uploadQuestionImage(state.proctorAuth.username, state.proctorAuth.password, base64Data, file.name, file.type);
         } else {
-          statusEl.textContent = 'Upload gambar hanya tersedia saat terhubung ke Google Apps Script / Drive.';
+          if (saveBtn) setBtnLoading(saveBtn, false);
+          statusEl.textContent = 'Upload gambar memerlukan koneksi Google Apps Script.';
           statusEl.className = 'text-[11px] font-semibold text-red-600';
         }
       };
@@ -3225,7 +3355,8 @@
     }
 
     function toggleQuestionTypeFields() {
-      const isEssay = document.getElementById('qInputType').value === 'ESSAY';
+      const qType = document.getElementById('qInputType').value;
+      const isEssay = qType === 'ESSAY';
       document.getElementById('pgOptionsFields').classList.toggle('hidden', isEssay);
       document.getElementById('essayKeyField').classList.toggle('hidden', !isEssay);
     }
@@ -3233,10 +3364,10 @@
     function submitNewQuestion(e) {
       e.preventDefault();
       const type = document.getElementById('qInputType').value;
-      const mataUjian = document.getElementById('qInputMataUjian').value.trim();
       const text = document.getElementById('qInputText').value.trim();
-      if (!mataUjian) return showToast('Mata ujian wajib diisi!', 'warning');
-      if (!text) return showToast('Pertanyaan wajib diisi!', 'warning');
+      const mataUjian = document.getElementById('qInputMataUjian').value.trim();
+      if (!mataUjian) return showToast('Mata ujian tidak boleh kosong.', 'warning');
+      if (!text) return showToast('Pertanyaan tidak boleh kosong.', 'warning');
 
       const questionObj = {
         id: document.getElementById('qInputId').value.trim(),
@@ -3245,18 +3376,18 @@
         text,
         driveFileId: document.getElementById('qInputDriveId').value.trim(),
         nilai: document.getElementById('qInputScore').value.trim(),
-        opsiA: document.getElementById('qInputOptA').value.trim(),
-        opsiB: document.getElementById('qInputOptB').value.trim(),
-        opsiC: document.getElementById('qInputOptC').value.trim(),
-        opsiD: document.getElementById('qInputOptD').value.trim(),
-        opsiE: document.getElementById('qInputOptE').value.trim(),
-        kunci: type === 'ESSAY'
-          ? document.getElementById('qInputKeyEssay').value.trim()
-          : document.getElementById('qInputKeyPg').value
+        opsiA: type === 'PG' ? document.getElementById('qInputOptA').value.trim() : '',
+        opsiB: type === 'PG' ? document.getElementById('qInputOptB').value.trim() : '',
+        opsiC: type === 'PG' ? document.getElementById('qInputOptC').value.trim() : '',
+        opsiD: type === 'PG' ? document.getElementById('qInputOptD').value.trim() : '',
+        opsiE: type === 'PG' ? document.getElementById('qInputOptE').value.trim() : '',
+        kunci: type === 'PG'
+          ? document.getElementById('qInputKeyPg').value.trim().toUpperCase()
+          : document.getElementById('qInputKeyEssay').value.trim()
       };
 
+      const btn = document.getElementById('btnSaveQuestion');
       if (IS_GAS) {
-        const btn = document.getElementById('btnSaveQuestion');
         setBtnLoading(btn, true, 'Menyimpan...');
         google.script.run
           .withSuccessHandler(res => {
@@ -3266,10 +3397,10 @@
               showToast(`Soal ${res.id || ''} berhasil ditambahkan ke BankSoal!`, 'success');
               refreshProctorData(true);
               if (!document.getElementById('proctorQuestionListWrap').classList.contains('hidden')) {
-                loadProctorQuestionsList();
+                loadProctorQuestionList();
               }
             } else {
-              showToast((res && res.message) || 'Gagal menyimpan soal.', 'error');
+              showToast((res && res.message) || 'Gagal menambahkan soal.', 'error');
             }
           })
           .withFailureHandler(err => {
@@ -3278,7 +3409,7 @@
           })
           .addQuestion(state.proctorAuth.username, state.proctorAuth.password, questionObj);
       } else {
-        showToast('Tambah soal hanya tersedia saat terhubung ke Spreadsheet.', 'error');
+        showToast('Fitur tambah soal hanya tersedia saat terhubung ke Spreadsheet.', 'error');
       }
     }
 
@@ -3295,12 +3426,13 @@
     }
 
     function downloadQuestionTemplateCsv() {
-      const activeSubj = (document.getElementById('settingExamTitle') && document.getElementById('settingExamTitle').value) || 'Informatika';
-      const header = 'ID,MATA_UJIAN,PERTANYAAN,OPSI_A,OPSI_B,OPSI_C,OPSI_D,OPSI_E,KUNCI,ID_GAMBAR_DRIVE,TIPE,NILAI';
-      const sample1 = `Q101,${activeSubj},"Ibu kota Indonesia adalah?",Bandung,Surabaya,Jakarta,Medan,Bali,C,,PG,2`;
-      const sample2 = `Q102,${activeSubj},"Jelaskan pengertian algoritma secara singkat!",,,,,,urutan langkah logis,,ESSAY,10`;
-      const csvContent = [header, sample1, sample2].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const headers = ['ID', 'MATA_UJIAN', 'PERTANYAAN', 'OPSI_A', 'OPSI_B', 'OPSI_C', 'OPSI_D', 'OPSI_E', 'KUNCI', 'ID_GAMBAR_DRIVE', 'TIPE', 'NILAI'];
+      const sample1 = ['Q101', 'S.K.I', 'Contoh soal pilihan ganda?', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Pilihan E', 'B', '', 'PG', '2'];
+      const sample2 = ['Q102', 'S.K.I', 'Contoh soal essay singkat?', '', '', '', '', '', 'Jawaban referensi', '', 'ESSAY', '10'];
+      const csv = [headers, sample1, sample2]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3309,100 +3441,95 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      showToast('Template CSV berhasil diunduh.', 'success');
     }
 
     function handleImportFileSelect(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
-        document.getElementById('importPasteInput').value = String(ev.target.result || '');
+      reader.onload = (e) => {
+        document.getElementById('importPasteInput').value = String(e.target.result || '');
         parseImportPreview();
       };
       reader.readAsText(file, 'UTF-8');
     }
 
     function parseDelimitedLine(line, delimiter) {
-      const result = [];
-      let current = '';
+      const out = [];
+      let cur = '';
       let inQuotes = false;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
         if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
         } else if (ch === delimiter && !inQuotes) {
-          result.push(current.trim());
-          current = '';
+          out.push(cur.trim());
+          cur = '';
         } else {
-          current += ch;
+          cur += ch;
         }
       }
-      result.push(current.trim());
-      return result;
+      out.push(cur.trim());
+      return out;
     }
 
     function parseImportPreview() {
-      const raw = document.getElementById('importPasteInput').value.trim();
+      const raw = document.getElementById('importPasteInput').value.replace(/^\uFEFF/, '').trim();
       const wrap = document.getElementById('importPreviewWrap');
       const tbody = document.getElementById('importPreviewBody');
-      const countEl = document.getElementById('importPreviewCount');
-      parsedImportQuestions = [];
-      tbody.innerHTML = '';
-
       if (!raw) {
+        parsedImportQuestions = [];
         wrap.classList.add('hidden');
         return;
       }
 
       const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
-      if (lines.length === 0) {
+      if (!lines.length) {
+        parsedImportQuestions = [];
         wrap.classList.add('hidden');
         return;
       }
 
-      const firstLine = lines[0];
-      const delimiter = firstLine.includes('\t') ? '\t' : (firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',');
-      const firstCols = parseDelimitedLine(firstLine, delimiter).map(c => c.toUpperCase());
-      const hasHeader = firstCols.includes('PERTANYAAN') || firstCols.includes('SOAL') || firstCols.includes('ID_SOAL') || firstCols.includes('MATA_UJIAN');
-      const startIdx = hasHeader ? 1 : 0;
+      // Deteksi pemisah: Tab (copy-paste Excel), Titik koma (;), atau Koma (,)
+      const sample = lines[0];
+      const delimiter = sample.includes('\t') ? '\t' : (sample.includes(';') ? ';' : ',');
+      const parsedRows = lines.map(l => parseDelimitedLine(l, delimiter));
 
-      for (let i = startIdx; i < lines.length; i++) {
-        const cols = parseDelimitedLine(lines[i], delimiter);
-        if (cols.length < 3) continue;
+      const firstUpper = parsedRows[0].map(c => c.toUpperCase());
+      const hasHeader = firstUpper.includes('PERTANYAAN') || firstUpper.includes('SOAL') || firstUpper.includes('MATA_UJIAN') || firstUpper.includes('ID_SOAL');
+      const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
+
+      parsedImportQuestions = dataRows.map(cols => {
         const rawType = String(cols[10] || 'PG').trim().toUpperCase();
         const type = (rawType === 'ESSAY' || rawType === 'URAIAN' || rawType === 'ISIAN') ? 'ESSAY' : 'PG';
-        const q = {
-          id: String(cols[0] || '').trim(),
-          mataUjian: String(cols[1] || '').trim(),
-          text: String(cols[2] || '').trim(),
-          opsiA: String(cols[3] || '').trim(),
-          opsiB: String(cols[4] || '').trim(),
-          opsiC: String(cols[5] || '').trim(),
-          opsiD: String(cols[6] || '').trim(),
-          opsiE: String(cols[7] || '').trim(),
-          kunci: String(cols[8] || '').trim(),
-          driveFileId: String(cols[9] || '').trim(),
+        return {
+          id: cols[0] || '',
+          mataUjian: cols[1] || '',
+          text: cols[2] || '',
+          opsiA: cols[3] || '',
+          opsiB: cols[4] || '',
+          opsiC: cols[5] || '',
+          opsiD: cols[6] || '',
+          opsiE: cols[7] || '',
+          kunci: cols[8] || '',
+          driveFileId: cols[9] || '',
           type,
-          nilai: cols[11] !== undefined ? String(cols[11]).trim() : ''
+          nilai: cols[11] || ''
         };
-        if (!q.text) continue;
-        parsedImportQuestions.push(q);
-      }
+      }).filter(q => q.text.trim() !== '');
 
-      countEl.textContent = parsedImportQuestions.length;
+      document.getElementById('importPreviewCount').textContent = parsedImportQuestions.length;
+      tbody.innerHTML = '';
       parsedImportQuestions.slice(0, 15).forEach(q => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td class="px-3 py-1.5 font-mono font-semibold">${escapeHtml(q.id || '(auto)')}</td>
-          <td class="px-3 py-1.5 font-semibold text-[#053524]">${escapeHtml(q.mataUjian || '-')}</td>
-          <td class="px-3 py-1.5 font-bold">${escapeHtml(q.type)}</td>
+          <td class="px-3 py-1.5 font-mono">${escapeHtml(q.id || 'AUTO')}</td>
+          <td class="px-3 py-1.5 font-semibold">${escapeHtml(q.mataUjian || '-')}</td>
+          <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${q.type === 'ESSAY' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}">${q.type}</span></td>
           <td class="px-3 py-1.5 max-w-xs truncate">${escapeHtml(q.text)}</td>
-          <td class="px-3 py-1.5 font-bold text-emerald-700">${escapeHtml(q.kunci || '-')}</td>
+          <td class="px-3 py-1.5 font-bold">${escapeHtml(q.kunci || '-')}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -3410,22 +3537,21 @@
     }
 
     function submitImportedQuestions() {
-      if (parsedImportQuestions.length === 0) {
-        return showToast('Belum ada soal valid yang siap diimpor.', 'warning');
+      if (!parsedImportQuestions.length) {
+        return showToast('Belum ada soal valid untuk diimpor. Upload file CSV atau tempel data terlebih dahulu.', 'warning');
       }
-
+      const btn = document.getElementById('btnConfirmImport');
       if (IS_GAS) {
-        const btn = document.getElementById('btnConfirmImport');
         setBtnLoading(btn, true, 'Mengimpor...');
         google.script.run
           .withSuccessHandler(res => {
             setBtnLoading(btn, false);
             if (res && res.success) {
               closeImportQuestionsModal();
-              showToast(`${res.count || parsedImportQuestions.length} soal berhasil diimpor ke BankSoal!`, 'success');
+              showToast(`Berhasil mengimpor ${res.count || 0} soal ke BankSoal!`, 'success');
               refreshProctorData(true);
               if (!document.getElementById('proctorQuestionListWrap').classList.contains('hidden')) {
-                loadProctorQuestionsList();
+                loadProctorQuestionList();
               }
             } else {
               showToast((res && res.message) || 'Gagal mengimpor soal.', 'error');
@@ -3437,7 +3563,7 @@
           })
           .importQuestionsBatch(state.proctorAuth.username, state.proctorAuth.password, parsedImportQuestions);
       } else {
-        showToast('Import soal hanya tersedia saat terhubung ke Spreadsheet.', 'error');
+        showToast('Fitur import soal hanya tersedia saat terhubung ke Spreadsheet.', 'error');
       }
     }
 
@@ -3445,65 +3571,64 @@
       const wrap = document.getElementById('proctorQuestionListWrap');
       const willOpen = wrap.classList.contains('hidden');
       wrap.classList.toggle('hidden', !willOpen);
-      if (willOpen) loadProctorQuestionsList();
+      if (willOpen) loadProctorQuestionList();
     }
 
-    function loadProctorQuestionsList() {
+    function loadProctorQuestionList() {
       const tbody = document.getElementById('proctorQuestionTableBody');
-      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-slate-500">Memuat daftar soal...</td></tr>';
-
-      const renderRows = (list) => {
-        tbody.innerHTML = '';
-        if (!list || list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-slate-500">Belum ada soal di BankSoal.</td></tr>';
-          return;
-        }
-        list.forEach(q => {
-          const badge = q.type === 'ESSAY'
-            ? 'bg-blue-50 text-blue-700 border-blue-200'
-            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="px-4 py-2.5 font-mono font-bold text-[#053524]">${escapeHtml(q.id)}</td>
-            <td class="px-4 py-2.5 font-semibold text-[#0a4c34]">${escapeHtml(q.mataUjian || '-')}</td>
-            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge}">${escapeHtml(q.type || 'PG')}</span></td>
-            <td class="px-4 py-2.5 text-slate-700 max-w-md truncate">${escapeHtml(q.text)}</td>
-            <td class="px-4 py-2.5 text-center font-bold text-emerald-800">${escapeHtml(q.kunci || q.answer || '-')}</td>
-            <td class="px-4 py-2.5 text-center font-semibold text-slate-600">${q.nilai !== undefined && q.nilai !== '' ? escapeHtml(q.nilai) : '-'}</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      };
-
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500 font-semibold">Memuat daftar soal...</td></tr>';
       if (IS_GAS) {
         google.script.run
           .withSuccessHandler(res => {
-            if (res && res.success) renderRows(res.questions);
-            else tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-red-600">Gagal memuat soal.</td></tr>';
+            if (!res || !res.success) {
+              tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-red-600 font-bold">${escapeHtml((res && res.message) || 'Gagal memuat soal.')}</td></tr>`;
+              return;
+            }
+            const list = res.questions || [];
+            if (!list.length) {
+              tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Belum ada soal di BankSoal.</td></tr>';
+              return;
+            }
+            tbody.innerHTML = '';
+            list.forEach(q => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td class="px-4 py-2 font-mono font-semibold text-slate-700">${escapeHtml(q.id)}</td>
+                <td class="px-4 py-2 font-semibold text-[#053524]">${escapeHtml(q.mataUjian || '-')}</td>
+                <td class="px-4 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${q.type === 'ESSAY' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(q.type)}</span></td>
+                <td class="px-4 py-2 text-slate-800 max-w-md truncate">${escapeHtml(q.text)}</td>
+                <td class="px-4 py-2 text-center font-bold text-emerald-800">${escapeHtml(q.kunci || '-')}</td>
+                <td class="px-4 py-2 text-center font-mono">${q.nilai !== '' ? escapeHtml(q.nilai) : '-'}</td>
+              `;
+              tbody.appendChild(tr);
+            });
           })
           .withFailureHandler(err => {
-            tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-4 text-center text-red-600">Error: ${escapeHtml(err.message)}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-red-600 font-bold">Error: ${escapeHtml(err.message)}</td></tr>`;
           })
           .getQuestionsForProctor(state.proctorAuth.username, state.proctorAuth.password);
       } else {
-        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-red-600">Tidak terhubung ke Spreadsheet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-red-600 font-bold">Belum terhubung ke Spreadsheet.</td></tr>';
       }
     }
 
-    // Inisialisasi aplikasi saat halaman dibuka
-    window.addEventListener('load', () => {
-      const envBadge = document.getElementById('envBadge');
-      if (envBadge) {
-        envBadge.textContent = INITIAL_ROLE === 'proctor'
-          ? 'Portal Khusus Proktor Ujian'
-          : (IS_GAS ? 'Masuk untuk mengerjakan ujian' : 'Buka melalui Web App Google Apps Script');
-      }
-
+    // Inisialisasi Awal
+    (function init() {
+      updateConnectionBanner();
       updateLiveClock();
       clockInterval = setInterval(updateLiveClock, 1000);
-      updateConnectionBanner();
+      if (IS_GAS) {
+        const badge = document.getElementById('envBadge');
+        if (badge) badge.textContent = INITIAL_ROLE === 'proctor'
+          ? 'Portal Khusus Proktor Ujian'
+          : 'Masuk untuk mengerjakan ujian';
+      }
+      if (INITIAL_ROLE === 'proctor') {
+        const tabSwitch = document.getElementById('loginTabSwitch');
+        if (tabSwitch) tabSwitch.classList.add('hidden');
+      }
       restoreSessionForThisTab();
-    });
+    })();
   </script>
 </body>
 </html>
