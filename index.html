@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ujian Berbasis Komputer (CBT)</title>
+  <title>Ujian Berbasis Komputer (UBK)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Caveat (untuk aksen tulisan tangan) -->
@@ -487,12 +487,12 @@
             <div class="flex items-center gap-3 w-full justify-center -mt-1 mb-2.5">
               <span class="h-px flex-1 max-w-[70px] bg-gradient-to-r from-transparent to-[#e0ba55]"></span>
               <span class="px-4 py-0.5 rounded-full border border-[#e0ba55] bg-[#04281b] text-[#f7df8f] text-sm font-extrabold tracking-widest shadow">
-                CBT
+                UBK-Online
               </span>
               <span class="h-px flex-1 max-w-[70px] bg-gradient-to-l from-transparent to-[#e0ba55]"></span>
             </div>
           </div>
-          <h1 class="text-xl sm:text-[22px] font-extrabold tracking-tight text-white">Ujian Online Berbasis Komputer</h1>
+          <h1 class="text-xl sm:text-[22px] font-extrabold tracking-tight text-white">Ujian Berbasis Komputer - Online </h1>
           <p class="text-[#f5d980] text-xs italic font-medium mt-1">— Posisi Menentukan Prestasi —</p>
           <svg class="absolute bottom-0 left-0 w-full h-5" viewBox="0 0 440 24" preserveAspectRatio="none">
             <path d="M0 0Q220 26 440 0V24H0Z" fill="url(#curveGold)"/>
@@ -663,7 +663,7 @@
             PR
           </div>
           <div>
-            <h2 class="text-sm font-extrabold leading-tight">Dashboard Proktor CBT</h2>
+            <h2 class="text-sm font-extrabold leading-tight">Dashboard Proktor UBK</h2>
             <p class="text-[11px] text-[#f5d980] italic font-medium">Monitoring Live &amp; Kontrol Token</p>
           </div>
         </div>
@@ -688,7 +688,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl p-5 gold-border-soft shadow-sm">
           <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Token Aktif</p>
-          <p id="proctorActiveToken" class="text-2xl font-extrabold text-[#0a5639] tracking-widest mt-1">CBT2026</p>
+          <p id="proctorActiveToken" class="text-2xl font-extrabold text-[#0a5639] tracking-widest mt-1">UBK2026</p>
         </div>
         <div class="bg-white rounded-2xl p-5 gold-border-soft shadow-sm">
           <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Peserta Selesai</p>
@@ -975,7 +975,7 @@
               <path d="M30 48C37 45 44 47 50 52C56 47 63 45 70 48V68C63 65 56 67 50 72C44 67 37 65 30 68V48Z" fill="#04281b" stroke="#f0d073" stroke-width="3.5"/>
             </svg>
             <div class="min-w-0">
-              <h2 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Ujian Berbasis Komputer (CBT)</h2>
+              <h2 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Ujian Berbasis Komputer (UBK)</h2>
               <p class="text-[#f5d980] text-[11px] sm:text-xs italic font-medium truncate">Posisi Menentukan Prestasi</p>
             </div>
           </div>
@@ -1017,7 +1017,7 @@
             </div>
             <div class="min-w-0">
               <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-wide">Mata Ujian</p>
-              <p id="headerExamTitle" class="text-xs sm:text-sm font-extrabold text-[#053524] truncate">Ujian CBT</p>
+              <p id="headerExamTitle" class="text-xs sm:text-sm font-extrabold text-[#053524] truncate">Ujian UBK</p>
             </div>
           </div>
 
@@ -1189,7 +1189,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- SCRIPT APLIKASI CBT (SESI PROKTOR & PESERTA TERPISAH PER TAB)         -->
+  <!-- SCRIPT APLIKASI UBK (SESI PROKTOR & PESERTA TERPISAH PER TAB)         -->
   <!-- ===================================================================== -->
   <script>
     // URL Web App Google Apps Script Anda
@@ -2478,7 +2478,7 @@
   <div class="page-wrap">
     <div class="report-header">
       <div>
-        <h1 class="brand-title">Ujian Berbasis Komputer (CBT)</h1>
+        <h1 class="brand-title">Ujian Berbasis Komputer (UBK)</h1>
         <p class="brand-sub">BankSAM Digital — Laporan Resmi Riwayat Jawaban Peserta</p>
       </div>
       <div class="doc-badge">Kartu Hasil Ujian</div>
@@ -2514,7 +2514,7 @@
     <div class="footer-sign">
       <div>
         Dicetak pada: ${escapeHtml(printedAt)}<br/>
-        Dokumen ini digenerate otomatis oleh Sistem CBT Online.
+        Dokumen ini digenerate otomatis oleh Sistem UBK Online.
       </div>
       <div class="sign-box">
         <div>Mengetahui, Proktor Ujian</div>
@@ -3304,7 +3304,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'template_bank_soal_cbt.csv';
+      a.download = 'template_bank_soal_ubk.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
