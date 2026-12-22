@@ -112,6 +112,22 @@
     .toast-enter { animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     .toast-bar { transform-origin: left; animation: toastProgress 10s linear forwards; }
 
+    @keyframes cbtBtnSpin {
+      to { transform: rotate(360deg); }
+    }
+    .btn-spinner {
+      display: inline-block;
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      animation: cbtBtnSpin 0.65s linear infinite;
+      margin-right: 0.45rem;
+      vertical-align: -0.15em;
+      flex-shrink: 0;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #b5a36a; border-radius: 9999px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -318,7 +334,7 @@
           <button type="button" onclick="closeAddQuestionModal()" class="px-5 py-2 rounded-xl btn-cream-gold text-xs font-bold">
             Batal
           </button>
-          <button id="btnSaveQuestion" type="submit" class="px-5 py-2 rounded-xl btn-emerald-gold text-xs font-bold">
+          <button id="btnSaveQuestion" type="submit" class="px-5 py-2 rounded-xl btn-emerald-gold text-xs font-bold inline-flex items-center justify-center">
             Simpan Soal
           </button>
         </div>
@@ -386,7 +402,7 @@
           Batal
         </button>
         <button id="btnConfirmImport" type="button" onclick="submitImportedQuestions()"
-          class="px-5 py-2 rounded-xl btn-emerald-gold text-xs font-bold">
+          class="px-5 py-2 rounded-xl btn-emerald-gold text-xs font-bold inline-flex items-center justify-center">
           Import Sekarang
         </button>
       </div>
@@ -583,7 +599,7 @@
                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#0a5639] focus:ring-2 focus:ring-emerald-100 outline-none text-sm font-medium transition" />
             </div>
             <button id="btnProctorLogin" type="submit"
-              class="w-full py-3 rounded-full btn-emerald-gold font-bold text-sm">
+              class="w-full py-3 rounded-full btn-emerald-gold font-bold text-sm inline-flex items-center justify-center">
               Masuk Panel Proktor
             </button>
           </form>
@@ -652,8 +668,12 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="refreshProctorData()"
-            class="px-3.5 py-2 rounded-xl btn-cream-gold text-xs font-bold">
+          <span id="proctorLiveIndicator" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#04281b] border border-emerald-400/40 text-emerald-300 text-[10px] font-bold tracking-wide">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live
+          </span>
+          <button id="btnProctorRefresh" type="button" onclick="refreshProctorData(false)"
+            class="px-3.5 py-2 rounded-xl btn-cream-gold text-xs font-bold inline-flex items-center justify-center">
             ↻ Refresh
           </button>
           <button type="button" onclick="logoutProctor()"
@@ -701,7 +721,7 @@
           </div>
         </div>
         <button id="btnToggleExamStart" type="button" onclick="toggleExamStarted()"
-          class="px-5 py-2.5 rounded-xl btn-emerald-gold text-xs font-bold shrink-0">
+          class="px-5 py-2.5 rounded-xl btn-emerald-gold text-xs font-bold shrink-0 inline-flex items-center justify-center">
           ▶ Mulai Ujian
         </button>
       </div>
@@ -717,8 +737,8 @@
               class="px-4 py-2 rounded-xl btn-cream-gold text-xs font-bold">
               Acak
             </button>
-            <button type="button" onclick="saveProctorToken()"
-              class="px-4 py-2 rounded-xl btn-emerald-gold text-xs font-bold">
+            <button id="btnSaveToken" type="button" onclick="saveProctorToken()"
+              class="px-4 py-2 rounded-xl btn-emerald-gold text-xs font-bold inline-flex items-center justify-center">
               Simpan Token
             </button>
           </div>
@@ -754,8 +774,8 @@
             <h3 class="text-sm font-extrabold text-[#053524]">Pengaturan Ujian &amp; Bobot Nilai Soal</h3>
             <p class="text-xs text-slate-500 mt-0.5">Pilih nama mata ujian dari spreadsheet, atur durasi pengerjaan (menit), serta nilai setiap soal PG dan Essay.</p>
           </div>
-          <button type="button" onclick="saveProctorExamSettings()"
-            class="px-4 py-2 rounded-xl btn-emerald-gold text-xs font-bold shrink-0">
+          <button id="btnSaveSettings" type="button" onclick="saveProctorExamSettings()"
+            class="px-4 py-2 rounded-xl btn-emerald-gold text-xs font-bold shrink-0 inline-flex items-center justify-center">
             Simpan Pengaturan
           </button>
         </div>
@@ -838,8 +858,8 @@
             <h3 class="text-sm font-extrabold text-[#053524]">Status Login Peserta</h3>
             <span class="text-xs text-[#0a4c34] font-medium">Klik nama peserta berstatus <strong>SELESAI</strong> untuk melihat histori jawaban &amp; kunci</span>
           </div>
-          <button type="button" onclick="confirmResetAllParticipants()"
-            class="px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-700 border border-red-300/40 text-xs font-bold text-white transition">
+          <button id="btnResetAll" type="button" onclick="confirmResetAllParticipants()"
+            class="px-3.5 py-2 rounded-xl bg-red-600/90 hover:bg-red-700 border border-red-300/40 text-xs font-bold text-white transition inline-flex items-center justify-center">
             Reset Login Semua Peserta
           </button>
         </div>
@@ -1203,9 +1223,13 @@
 
     let timerInterval = null;
     let syncInterval = null;
+    let statusCheckInterval = null;
+    let proctorLiveInterval = null;
+    let proctorPollingInFlight = false;
     let clockInterval = null;
     let toastTimer = null;
     let modalConfirmCallback = null;
+    let isForceLoggingOut = false;
 
     function escapeHtml(str) {
       return String(str === undefined || str === null ? '' : str)
@@ -1214,6 +1238,27 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    // Helper animasi spinner di sisi kiri tombol saat proses berlangsung
+    function setBtnLoading(btn, isLoading, loadingText) {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.origHtml) {
+          btn.dataset.origHtml = btn.innerHTML;
+        }
+        btn.disabled = true;
+        btn.classList.add('opacity-80', 'cursor-wait');
+        const label = loadingText ? escapeHtml(loadingText) : btn.textContent.trim();
+        btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${label}</span>`;
+      } else {
+        if (btn.dataset.origHtml) {
+          btn.innerHTML = btn.dataset.origHtml;
+          delete btn.dataset.origHtml;
+        }
+        btn.disabled = false;
+        btn.classList.remove('opacity-80', 'cursor-wait');
+      }
     }
 
     function updateLiveClock() {
@@ -1312,6 +1357,11 @@
       ['loginView', 'proctorView', 'examView', 'resultView'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== viewId);
       });
+      if (viewId === 'proctorView') {
+        startProctorLivePolling();
+      } else {
+        stopProctorLivePolling();
+      }
     }
 
     function switchLoginTab(tab) {
@@ -1332,7 +1382,7 @@
     function handleStudentLogin(e) {
       e.preventDefault();
       enterFullscreen(); // <-- panggil langsung dari interaksi klik pengguna
-      const noPeserta = document.getElementById('inputNoPeserta').value.trim();      
+      const noPeserta = document.getElementById('inputNoPeserta').value.trim();
       const password = document.getElementById('inputPassword').value.trim();
       const token = document.getElementById('inputToken').value.trim().toUpperCase();
 
@@ -1421,9 +1471,49 @@
       if (!state.noPeserta) return;
       if (IS_GAS) {
         try {
-          google.script.run.saveRemainingTime(state.noPeserta, state.remainingSeconds);
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && (res.forceLogout || res.reset)) {
+                handleProctorResetLogout(res.message);
+              }
+            })
+            .saveRemainingTime(state.noPeserta, state.remainingSeconds);
         } catch (e) {}
       }
+    }
+
+    function checkSessionResetFromServer() {
+      if (!state.examActive || !state.noPeserta || !navigator.onLine || isForceLoggingOut) return;
+      if (IS_GAS) {
+        try {
+          google.script.run
+            .withSuccessHandler((res) => {
+              if (res && (res.forceLogout || res.reset)) {
+                handleProctorResetLogout(res.message);
+              }
+            })
+            .withFailureHandler(() => {})
+            .checkParticipantStatus(state.noPeserta);
+        } catch (e) {}
+      }
+    }
+
+    function handleProctorResetLogout(reasonMessage) {
+      if (isForceLoggingOut) return;
+      isForceLoggingOut = true;
+
+      state.examActive = false;
+      clearInterval(timerInterval);
+      clearInterval(syncInterval);
+      clearInterval(statusCheckInterval);
+      clearStudentSession();
+      exitFullscreen();
+
+      switchView('loginView');
+      switchLoginTab('student');
+      const msg = reasonMessage || 'Login Anda telah direset oleh proktor. Jawaban sebelumnya tetap aman, silakan login kembali untuk melanjutkan ujian.';
+      showToast(msg, 'warning');
+      setTimeout(() => { isForceLoggingOut = false; }, 1000);
     }
 
     // Simpan (pause) sisa waktu jika peserta keluar browser/menutup tab
@@ -1444,8 +1534,6 @@
     // =========================================================================
     // ANTI-CHEAT (FULLSCREEN, BLOKIR SHORTCUT & DETEKSI PINDAH TAB)
     // =========================================================================
-    let isForceLoggingOut = false;
-
     function enterFullscreen() {
       const el = document.documentElement;
       const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
@@ -1584,6 +1672,7 @@
       state.examActive = false;
       clearInterval(timerInterval);
       clearInterval(syncInterval);
+      clearInterval(statusCheckInterval);
       clearStudentSession();
       exitFullscreen();
 
@@ -1783,6 +1872,7 @@
     function startTimers() {
       clearInterval(timerInterval);
       clearInterval(syncInterval);
+      clearInterval(statusCheckInterval);
       updateTimerDisplay();
 
       timerInterval = setInterval(() => {
@@ -1800,6 +1890,10 @@
 
       syncInterval = setInterval(() => {
         if (state.examActive) flushDirtyAnswers();
+      }, 4000);
+
+      statusCheckInterval = setInterval(() => {
+        if (state.examActive) checkSessionResetFromServer();
       }, 4000);
     }
 
@@ -1845,6 +1939,10 @@
       if (IS_GAS) {
         google.script.run
           .withSuccessHandler((res) => {
+            if (res && (res.forceLogout || res.reset)) {
+              handleProctorResetLogout(res.message);
+              return;
+            }
             if (res && res.busy) {
               setSaveStatus('pending');
               return;
@@ -1910,7 +2008,7 @@
             const savedP = JSON.parse(rawProctor);
             if (savedP && savedP.username && savedP.password) {
               state.proctorAuth = { username: savedP.username, password: savedP.password };
-              refreshProctorData();
+              refreshProctorData(true);
               switchView('proctorView');
               showToast('Sesi proktor dipulihkan.', 'info');
               return;
@@ -1934,6 +2032,12 @@
         renderCurrentQuestion();
         renderNavGrid();
         startTimers();
+
+        // Pastikan modal wajib fullscreen tetap tampil setelah halaman di-refresh
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+          document.getElementById('fullscreenGuard').classList.remove('hidden');
+        }
         showToast('Sesi ujian sebelumnya berhasil dipulihkan!', 'info');
       } catch (e) {}
     }
@@ -2015,6 +2119,7 @@
       state.examActive = false;
       clearInterval(timerInterval);
       clearInterval(syncInterval);
+      clearInterval(statusCheckInterval);
       clearStudentSession();
       exitFullscreen();
 
@@ -2082,6 +2187,7 @@
       state.examActive = false;
       clearInterval(timerInterval);
       clearInterval(syncInterval);
+      clearInterval(statusCheckInterval);
       clearStudentSession();
       exitFullscreen();
       switchLoginTab('student');
@@ -2089,6 +2195,7 @@
     }
 
     function logoutProctor() {
+      stopProctorLivePolling();
       state.proctorAuth = { username: '', password: '' };
       clearProctorSession();
       switchLoginTab('proctor');
@@ -2376,44 +2483,82 @@
     }
 
     // =========================================================================
-    // PANEL PROKTOR
+    // PANEL PROKTOR (REALTIME POLLING & ANIMASI TOMBOL)
     // =========================================================================
+    function startProctorLivePolling() {
+      stopProctorLivePolling();
+      proctorLiveInterval = setInterval(() => {
+        if (!state.proctorAuth || !state.proctorAuth.username || !navigator.onLine) return;
+        const proctorView = document.getElementById('proctorView');
+        if (!proctorView || proctorView.classList.contains('hidden')) return;
+        refreshProctorData(true);
+      }, 3000);
+    }
+
+    function stopProctorLivePolling() {
+      if (proctorLiveInterval) {
+        clearInterval(proctorLiveInterval);
+        proctorLiveInterval = null;
+      }
+    }
+
     function handleProctorLogin(e) {
       e.preventDefault();
       const username = document.getElementById('inputProctorUser').value.trim();
       const password = document.getElementById('inputProctorPass').value.trim();
+      const btn = document.getElementById('btnProctorLogin');
 
       if (IS_GAS) {
+        setBtnLoading(btn, true, 'Memeriksa...');
         google.script.run
           .withSuccessHandler(res => {
+            setBtnLoading(btn, false);
             if (!res || !res.success) return showToast((res && res.message) || 'Login proktor gagal.', 'error');
             state.proctorAuth = { username, password };
             persistProctorSession();
-            renderProctorDashboard(res);
+            renderProctorDashboard(res, false);
             switchView('proctorView');
           })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
+          .withFailureHandler(err => {
+            setBtnLoading(btn, false);
+            showToast('Error: ' + err.message, 'error');
+          })
           .loginProctor(username, password);
       } else {
         showToast('Login proktor hanya dapat dilakukan melalui URL Web App Google Apps Script (data murni dari Spreadsheet).', 'error');
       }
     }
 
-    function refreshProctorData() {
+    function refreshProctorData(isSilent = false) {
+      if (isSilent && proctorPollingInFlight) return;
+      proctorPollingInFlight = true;
+      const btn = document.getElementById('btnProctorRefresh');
+      if (!isSilent) setBtnLoading(btn, true, 'Memuat...');
+
       if (IS_GAS) {
         google.script.run
           .withSuccessHandler(res => {
+            proctorPollingInFlight = false;
+            if (!isSilent) setBtnLoading(btn, false);
             if (res && res.success) {
-              renderProctorDashboard(res);
-            } else {
+              renderProctorDashboard(res, isSilent);
+            } else if (!isSilent) {
               clearProctorSession();
               switchLoginTab('proctor');
               switchView('loginView');
             }
           })
+          .withFailureHandler(() => {
+            proctorPollingInFlight = false;
+            if (!isSilent) setBtnLoading(btn, false);
+          })
           .getProctorDashboard(state.proctorAuth.username, state.proctorAuth.password);
       } else {
-        showToast('Gagal memuat data: aplikasi belum terhubung ke Spreadsheet.', 'error');
+        proctorPollingInFlight = false;
+        if (!isSilent) {
+          setBtnLoading(btn, false);
+          showToast('Gagal memuat data: aplikasi belum terhubung ke Spreadsheet.', 'error');
+        }
       }
     }
 
@@ -2449,16 +2594,31 @@
       });
     }
 
-    function renderProctorDashboard(data) {
+    function renderProctorDashboard(data, isSilent = false) {
+      const activeEl = document.activeElement;
+      const isEditing = (id) => isSilent && activeEl && activeEl.id === id;
+
       document.getElementById('proctorActiveToken').textContent = data.token;
-      document.getElementById('newTokenInput').value = data.token;
+      if (!isEditing('newTokenInput')) {
+        document.getElementById('newTokenInput').value = data.token;
+      }
       document.getElementById('toggleShowScore').checked = Boolean(data.showScore);
       document.getElementById('toggleShowHistory').checked = Boolean(data.showHistory);
-      populateExamTitleDropdown(data.availableSubjects || [], data.examTitle || '');
-      document.getElementById('settingDurationMinutes').value = data.durationMinutes || 30;
-      document.getElementById('settingPgScore').value = data.pgScore !== undefined ? data.pgScore : 1;
-      document.getElementById('settingEssayScore').value = data.essayScore !== undefined ? data.essayScore : 10;
-      document.getElementById('settingMaxViolations').value = data.maxViolations !== undefined ? data.maxViolations : 3;
+      if (!isEditing('settingExamTitle')) {
+        populateExamTitleDropdown(data.availableSubjects || [], data.examTitle || '');
+      }
+      if (!isEditing('settingDurationMinutes')) {
+        document.getElementById('settingDurationMinutes').value = data.durationMinutes || 30;
+      }
+      if (!isEditing('settingPgScore')) {
+        document.getElementById('settingPgScore').value = data.pgScore !== undefined ? data.pgScore : 1;
+      }
+      if (!isEditing('settingEssayScore')) {
+        document.getElementById('settingEssayScore').value = data.essayScore !== undefined ? data.essayScore : 10;
+      }
+      if (!isEditing('settingMaxViolations')) {
+        document.getElementById('settingMaxViolations').value = data.maxViolations !== undefined ? data.maxViolations : 3;
+      }
 
       state.proctorExamStarted = Boolean(data.examStarted);
       updateExamStartedUI(state.proctorExamStarted);
@@ -2524,8 +2684,8 @@
           <td class="px-5 py-3 text-center font-bold text-[#053524]">${answeredText}</td>
           <td class="px-5 py-3 text-center font-mono font-bold text-slate-700">${remainingText}</td>
           <td class="px-5 py-3 text-right">
-            <button type="button" onclick="resetParticipant('${safeNo}')"
-              class="px-3 py-1.5 rounded-lg btn-cream-gold text-xs font-bold">
+            <button type="button" onclick="resetParticipant('${safeNo}', this)"
+              class="px-3 py-1.5 rounded-lg btn-cream-gold text-xs font-bold inline-flex items-center justify-center">
               Reset Login
             </button>
           </td>
@@ -2610,10 +2770,13 @@
     function saveProctorToken() {
       const newToken = document.getElementById('newTokenInput').value.trim().toUpperCase();
       if (!newToken) return showToast('Token tidak boleh kosong!', 'warning');
+      const btn = document.getElementById('btnSaveToken');
 
       if (IS_GAS) {
+        setBtnLoading(btn, true, 'Menyimpan...');
         google.script.run
           .withSuccessHandler(res => {
+            setBtnLoading(btn, false);
             if (res && res.success) {
               document.getElementById('proctorActiveToken').textContent = res.token;
               showToast('Token ujian berhasil diperbarui!', 'success');
@@ -2621,7 +2784,10 @@
               showToast((res && res.message) || 'Gagal menyimpan token.', 'error');
             }
           })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
+          .withFailureHandler(err => {
+            setBtnLoading(btn, false);
+            showToast('Error: ' + err.message, 'error');
+          })
           .updateToken(state.proctorAuth.username, state.proctorAuth.password, newToken);
       } else {
         showToast('Perubahan token hanya tersedia saat terhubung ke Spreadsheet.', 'error');
@@ -2674,14 +2840,14 @@
         badge.textContent = 'Sedang Berlangsung';
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wide';
         btn.textContent = '⏸ Hentikan Login Ujian';
-        btn.className = 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 border border-amber-300 text-xs font-bold text-white shadow transition shrink-0';
+        btn.className = 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 border border-amber-300 text-xs font-bold text-white shadow transition shrink-0 inline-flex items-center justify-center';
         iconWrap.textContent = '▶';
         iconWrap.className = 'w-11 h-11 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center justify-center text-xl shrink-0';
       } else {
         badge.textContent = 'Belum Dimulai';
         badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 uppercase tracking-wide';
         btn.textContent = '▶ Mulai Ujian';
-        btn.className = 'px-5 py-2.5 rounded-xl btn-emerald-gold text-xs font-bold shrink-0';
+        btn.className = 'px-5 py-2.5 rounded-xl btn-emerald-gold text-xs font-bold shrink-0 inline-flex items-center justify-center';
         iconWrap.textContent = '⏸';
         iconWrap.className = 'w-11 h-11 rounded-xl bg-amber-100 text-amber-800 border border-[#e5cc85] flex items-center justify-center text-xl shrink-0';
       }
@@ -2689,9 +2855,12 @@
 
     function toggleExamStarted() {
       const nextState = !state.proctorExamStarted;
+      const btn = document.getElementById('btnToggleExamStart');
       if (IS_GAS) {
+        setBtnLoading(btn, true, nextState ? 'Memulai...' : 'Menghentikan...');
         google.script.run
           .withSuccessHandler(res => {
+            setBtnLoading(btn, false);
             if (res && res.success) {
               state.proctorExamStarted = Boolean(res.examStarted);
               updateExamStartedUI(state.proctorExamStarted);
@@ -2705,7 +2874,10 @@
               showToast((res && res.message) || 'Gagal mengubah status ujian.', 'error');
             }
           })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
+          .withFailureHandler(err => {
+            setBtnLoading(btn, false);
+            showToast('Error: ' + err.message, 'error');
+          })
           .updateExamStartedSetting(state.proctorAuth.username, state.proctorAuth.password, nextState);
       } else {
         showToast('Pengaturan hanya dapat diubah saat terhubung ke Spreadsheet.', 'error');
@@ -2731,17 +2903,23 @@
         maxViolations: Math.floor(maxViolations)
       };
 
+      const btn = document.getElementById('btnSaveSettings');
       if (IS_GAS) {
+        setBtnLoading(btn, true, 'Menyimpan...');
         google.script.run
           .withSuccessHandler(res => {
+            setBtnLoading(btn, false);
             if (res && res.success) {
               showToast('Pengaturan mata ujian, durasi, bobot nilai & batas pelanggaran berhasil disimpan!', 'success');
-              refreshProctorData();
+              refreshProctorData(true);
             } else {
               showToast((res && res.message) || 'Gagal menyimpan pengaturan.', 'error');
             }
           })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
+          .withFailureHandler(err => {
+            setBtnLoading(btn, false);
+            showToast('Error: ' + err.message, 'error');
+          })
           .updateExamSettings(state.proctorAuth.username, state.proctorAuth.password, settings);
       } else {
         showToast('Pengaturan hanya dapat disimpan saat terhubung ke Spreadsheet.', 'error');
@@ -2759,33 +2937,45 @@
     }
 
     function resetAllParticipants() {
+      const btn = document.getElementById('btnResetAll');
       if (IS_GAS) {
+        setBtnLoading(btn, true, 'Mereset...');
         google.script.run
           .withSuccessHandler(res => {
+            setBtnLoading(btn, false);
             if (res && res.success) {
               showToast(`${res.count || 0} peserta berhasil direset login.`, 'success');
-              refreshProctorData();
+              refreshProctorData(true);
             } else {
               showToast((res && res.message) || 'Gagal reset semua peserta.', 'error');
             }
           })
-          .withFailureHandler(err => showToast('Error: ' + err.message, 'error'))
+          .withFailureHandler(err => {
+            setBtnLoading(btn, false);
+            showToast('Error: ' + err.message, 'error');
+          })
           .resetAllParticipantsLogin(state.proctorAuth.username, state.proctorAuth.password);
       } else {
         showToast('Reset login hanya tersedia saat terhubung ke Spreadsheet.', 'error');
       }
     }
 
-    function resetParticipant(noPeserta) {
+    function resetParticipant(noPeserta, btnEl) {
       if (IS_GAS) {
+        setBtnLoading(btnEl, true, 'Mereset...');
         google.script.run
           .withSuccessHandler(res => {
+            setBtnLoading(btnEl, false);
             if (res && res.success) {
               showToast(`Login peserta ${noPeserta} berhasil direset.`, 'success');
-              refreshProctorData();
+              refreshProctorData(true);
             } else {
               showToast((res && res.message) || 'Gagal reset peserta.', 'error');
             }
+          })
+          .withFailureHandler(err => {
+            setBtnLoading(btnEl, false);
+            showToast('Error: ' + err.message, 'error');
           })
           .resetParticipantLogin(state.proctorAuth.username, state.proctorAuth.password, noPeserta);
       } else {
@@ -2915,14 +3105,14 @@
 
       if (IS_GAS) {
         const btn = document.getElementById('btnSaveQuestion');
-        btn.disabled = true;
+        setBtnLoading(btn, true, 'Menyimpan...');
         google.script.run
           .withSuccessHandler(res => {
-            btn.disabled = false;
+            setBtnLoading(btn, false);
             if (res && res.success) {
               closeAddQuestionModal();
               showToast(`Soal ${res.id || ''} berhasil ditambahkan ke BankSoal!`, 'success');
-              refreshProctorData();
+              refreshProctorData(true);
               if (!document.getElementById('proctorQuestionListWrap').classList.contains('hidden')) {
                 loadProctorQuestionsList();
               }
@@ -2931,7 +3121,7 @@
             }
           })
           .withFailureHandler(err => {
-            btn.disabled = false;
+            setBtnLoading(btn, false);
             showToast('Error: ' + err.message, 'error');
           })
           .addQuestion(state.proctorAuth.username, state.proctorAuth.password, questionObj);
@@ -3074,14 +3264,14 @@
 
       if (IS_GAS) {
         const btn = document.getElementById('btnConfirmImport');
-        btn.disabled = true;
+        setBtnLoading(btn, true, 'Mengimpor...');
         google.script.run
           .withSuccessHandler(res => {
-            btn.disabled = false;
+            setBtnLoading(btn, false);
             if (res && res.success) {
               closeImportQuestionsModal();
               showToast(`${res.count || parsedImportQuestions.length} soal berhasil diimpor ke BankSoal!`, 'success');
-              refreshProctorData();
+              refreshProctorData(true);
               if (!document.getElementById('proctorQuestionListWrap').classList.contains('hidden')) {
                 loadProctorQuestionsList();
               }
@@ -3090,7 +3280,7 @@
             }
           })
           .withFailureHandler(err => {
-            btn.disabled = false;
+            setBtnLoading(btn, false);
             showToast('Error: ' + err.message, 'error');
           })
           .importQuestionsBatch(state.proctorAuth.username, state.proctorAuth.password, parsedImportQuestions);
